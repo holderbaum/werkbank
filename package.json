@@ -1,6 +1,6 @@
 {
   "name": "holderbaum-werkbank",
-  "version": "5.1.0-rc.2",
+  "version": "5.1.0-rc.3",
   "description": "Richtet eine Werkbank ein und hält sie aktuell: ein strukturiertes Verzeichnis, in dem ein Mensch mit KI-Agenten arbeitet.",
   "bin": {
     "holderbaum-werkbank": "bin/holderbaum-werkbank.js"
@@ -11,7 +11,7 @@
     "werkbank"
   ],
   "scripts": {
-    "test": "node test/smoke.js && node test/update.js && node test/bauen.js && node tools/bekannt-erzeugen.js --pruefen"
+    "test": "node test/smoke.js && node test/zeitzone.js && node test/update.js && node test/bauen.js && node tools/bekannt-erzeugen.js --pruefen"
   },
   "engines": {
     "node": ">=18"

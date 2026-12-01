@@ -56,8 +56,9 @@ for (const sprache of ['de', 'en']) {
   if (!fs.existsSync(v)) continue;
   for (const rel of alle(v)) eintragen(path.join(v, rel), AKTUELL, sprache);
 }
-// Abgelöste Paket-Fassungen (test/referenz/quellen/paket-<version>/<sprache>/): Vorlage-Dateien, die
-// eine spätere Fassung geändert hat, so wie sie ausgeliefert wurden — bleiben „unverändert".
+// Abgelöste Paket-Fassungen (test/referenz/quellen/paket-<version>/<sprache>/, Pfade wie in der Werkbank):
+// Vorlage- und Zusatzrollen-Dateien, die eine spätere Fassung geändert hat, so wie sie ausgeliefert wurden —
+// bleiben „unverändert". Auch Vorabfassungen (paket-5.1.0-rc.2: npm `next`); Version = Major.Minor (v5.1).
 const quellen = path.join(WURZEL, 'test/referenz/quellen');
 for (const name of fs.readdirSync(quellen).filter((n) => n.startsWith('paket-')).sort()) {
   const version = 'v' + name.slice('paket-'.length).split('.').slice(0, 2).join('.');

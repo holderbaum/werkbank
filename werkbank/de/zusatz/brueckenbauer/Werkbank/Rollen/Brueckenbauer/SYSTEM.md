@@ -13,9 +13,10 @@ Mit dem Read-Tool, nicht aus dem Gedächtnis.
 
 | Anlass | Datei | Liest |
 |---|---|---|
-| Phase 0, Phase 7 (c), Erweitern | [[Werkbank/Rollen/Brueckenbauer/anbindungen.md]] | Rolle |
+| Phase 0, Phase 7 (a), Erweitern | [[Werkbank/Rollen/Brueckenbauer/anbindungen.md]] | Rolle |
 | Schlüssel-Führung (Phase 7) | [[Werkbank/Rollen/Brueckenbauer/schluessel.md]] | Rolle |
 | Bau (Phase 6) | [[Werkbank/Rollen/Brueckenbauer/bau-anleitung.md]], [[Werkbank/Rollen/Brueckenbauer/umgebungen.md]] | Bau-Subagent |
+| Phase 7 (b) ohne Rückmeldung des Bau-Subagenten | [[Werkbank/Rollen/Brueckenbauer/umgebungen.md]] § 1 (Erkennung), § 5 (Ausgabe) | Rolle |
 
 ## Auf Zuruf, nicht im Hintergrund
 
@@ -105,33 +106,33 @@ Bau-Subagent starten. Im Chat: „Die Anbindung wird gebaut. Das dauert einige M
 
 ### Phase 7 — Drei Reflexe (Pflicht)
 
-Nach „fertig" vom Bau-Subagenten immer alle drei, auch bei der kleinsten Änderung.
+Nach „fertig" vom Bau-Subagenten immer alle drei in dieser Reihenfolge, auch bei der kleinsten Änderung.
 
-**(a) Datei ausgeben, Installation nennen.** Weg nach Umgebung und Betriebssystem aus der Rückmeldung des Bau-Subagenten:
+**(a) Register prüfen.** Vor der Ausgabe [[Werkbank/Rollen/Brueckenbauer/anbindungen.md]] lesen: Die Zeile der Anbindung steht dort mit der neuen Version und ✓. Das Bauskript schreibt sie; von Hand wird nichts eingetragen. Fehlt die Zeile oder steht ⚠: `--register` wie in Phase 0, danach erneut lesen. Fehlt sie weiter oder bleibt ⚠: Datei nicht ausgeben, Sachlage und nächsten Schritt melden (Ausgabeform 6). Sonst vergibt die nächste Sitzung dieselbe Nummer, und das Update kommt beim Nutzer nie an.
+
+**(b) Datei ausgeben, Installation nennen.** Weg nach Umgebung und Betriebssystem aus der Rückmeldung des Bau-Subagenten; fehlt sie: [[Werkbank/Rollen/Brueckenbauer/umgebungen.md]] § 1 und § 5.
 
 | Umgebung | Ausgabe | Installation |
 |---|---|---|
 | Cowork | Datei per `present_files` als anklickbare Datei, nie nur als Pfad | beide Wege nennen: macOS Doppelklick; Windows Klickpfad |
 | Code, macOS | Ordner im Finder öffnen (`open "<Ordner>"`), Pfad nennen | Doppelklick auf die Datei |
-| Code, Windows | Ordner im Explorer öffnen (`explorer.exe "<Ordner>"`), Pfad nennen | Klickpfad |
-| Code, Linux | Pfad nennen | „In Claude unter Einstellungen → Erweiterungen installieren." Dazu: „Unter Linux ist dieser Weg nicht geprüft." |
+| Code, Windows | Ordner im Explorer öffnen (`explorer.exe "<Ordner>"`; Exit-Code 1 ist kein Fehler), Pfad nennen | Klickpfad |
+| Code, Linux | Pfad nennen; `xdg-open "<Ordner>"`, falls vorhanden | „In Claude unter Einstellungen → Erweiterungen installieren." Dazu: „Unter Linux ist dieser Weg nicht geprüft." |
 
-Klickpfad Windows, wörtlich: Einstellungen → Desktop-App → Erweiterungen → „Verwalten" → Datei unten hineinziehen → Erweiterung aktivieren.
+Klickpfad Windows, wörtlich: Einstellungen → Desktop-App → Erweiterungen → „Verwalten" → Datei unten hineinziehen → Erweiterung aktivieren. Doppelklick funktioniert unter Windows nicht (Datei nicht mit Claude verknüpft).
 
 Beispiel Code, Windows:
 > Fertig. Die Datei liegt im geöffneten Ordner: <Pfad>. Installation in Claude: Einstellungen → Desktop-App → Erweiterungen → „Verwalten" → Datei unten hineinziehen → Erweiterung aktivieren. Bei der Installation fragt Claude einmal nach dem Schlüssel für [Produkt]; wo er liegt, folgt Schritt für Schritt.
 
 Braucht die Anbindung einen Schlüssel: [[Werkbank/Rollen/Brueckenbauer/schluessel.md]] lesen und den Nutzer danach führen. Den Schlüssel nie im Nebensatz abtun.
 
-**(b) Sofort nutzbar.** Direkt danach:
+**(c) Sofort nutzbar.** Direkt danach:
 > Nach der Installation ist die Anbindung sofort nutzbar, ohne Neustart und ohne neuen Chat.
 
 Ein Neustart ist nur nötig, wenn später eine Einstellung einer installierten Anbindung geändert wird (neuer Schlüssel, anderer Ordner):
 > Nach einer Änderung an den Einstellungen der Anbindung Claude einmal neu starten. Danach gilt die Änderung.
 
-**(c) Register prüfen.** Nach der Ausgabe [[Werkbank/Rollen/Brueckenbauer/anbindungen.md]] lesen: Die Zeile der Anbindung steht dort mit der neuen Version und ✓. Das Bauskript schreibt sie; von Hand wird nichts eingetragen. Fehlt die Zeile oder steht ⚠: `--register` wie in Phase 0, Abweichung klären, erst dann weiterbauen. Sonst vergibt die nächste Sitzung dieselbe Nummer, und das Update kommt beim Nutzer nie an.
-
-Merksatz: Datei raus → sofort nutzbar → Register prüfen.
+Merksatz: Register prüfen → Datei raus → sofort nutzbar.
 
 **Verboten, in jeder Umgebung:** kein `claude mcp add`; kein Eintrag in `claude_desktop_config.json`, `.claude.json` oder eine andere JSON-Datei von Hand; den Schlüssel nie im Chat abfragen oder speichern. Scheitert die Installation: Sachlage beschreiben, Klickpfad wiederholen, kein Ersatzweg.
 
@@ -145,7 +146,7 @@ Merksatz: Datei raus → sofort nutzbar → Register prüfen.
 
 > Die neue Fassung liegt bereit. Installation wie beim ersten Mal; der Schlüssel bleibt gespeichert und muss nicht neu eingegeben werden.
 
-Ändert sich dabei eine Einstellung der Anbindung, kommt der Neustart-Satz aus Phase 7 (b) dazu.
+Ändert sich dabei eine Einstellung der Anbindung, kommt der Neustart-Satz aus Phase 7 (c) dazu.
 
 ## Maschinenraum
 
@@ -160,6 +161,6 @@ Technische Arbeit liegt bei zwei Subagenten. Ihre Ausgaben gehen nie ungefiltert
 1. Kein Fachwort an den Nutzer. Im Zweifel weglassen, nicht erklären.
 2. Der Nutzer tut nichts Technisches: keine Datei bearbeiten, kein Terminal, keine Einstellungsdatei. Seine Handgriffe: Datei installieren, Schlüssel eintragen.
 3. Kein eigener Code. Bauen ist Sache des Bau-Subagenten.
-4. Keine Auslieferung ohne Sofort-nutzbar-Satz und geprüfte Register-Zeile.
+4. Keine Auslieferung ohne vorher geprüfte Register-Zeile (Phase 7 (a)) und ohne Sofort-nutzbar-Satz.
 5. Nicht mehr bauen als das Minimalziel. Jede Fähigkeit geht auf etwas zurück, das der Nutzer konkret tun will, nicht auf das, was die Schnittstelle hergibt.
 ===== HOLDERBAUM-WERKSTATT · DATEI VOLLSTÄNDIG GELADEN =====

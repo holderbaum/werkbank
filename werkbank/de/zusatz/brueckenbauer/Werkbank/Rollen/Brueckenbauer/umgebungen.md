@@ -1,7 +1,7 @@
 <!-- HOLDERBAUM-WERKSTATT · brueckenbauer-umgebungen · v5.1 -->
 # Umgebungen (Bau-Subagent)
 
-Nicht für den Nutzer. Gelesen vom Bau-Subagenten vor jedem Bau, zusammen mit [[Werkbank/Rollen/Brueckenbauer/bau-anleitung.md]]. Regelt: Umgebung erkennen, Shell, Node, Netz, Dateiausgabe, Installation, Verbote.
+Nicht für den Nutzer. Gelesen vom Bau-Subagenten vor jedem Bau, zusammen mit [[Werkbank/Rollen/Brueckenbauer/bau-anleitung.md]]; § 1 und § 5 auch vom Brückenbauer, wenn keine Rückmeldung des Bau-Subagenten vorliegt. Regelt: Umgebung erkennen, Shell, Node, Netz, Dateiausgabe, Installation, Verbote.
 
 ## 1. Umgebung erkennen
 
@@ -25,7 +25,7 @@ Reihenfolge, erster Treffer gilt:
 | macOS | zsh oder bash |
 | Linux, Cowork | bash |
 
-Windows: Kein Git Bash nachinstallieren. Ist das Shell-Werkzeug selbst eine bash (Git Bash schon vorhanden), PowerShell-Befehle über `powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "…"` aufrufen. Nicht voraussetzen: `timeout`, `unzip`, `rsync`, `mktemp`, `perl`. Das Bauskript braucht nur Node.
+Windows: Kein Git Bash nachinstallieren. Ist das Shell-Werkzeug selbst eine bash (Git Bash schon vorhanden) oder `cmd.exe`, PowerShell-Befehle über `powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "…"` aufrufen. Geht auch das nicht: Bau abbrechen, Rückmeldung `Problem — Shell — PowerShell nicht aufrufbar — Umgebung: Code`. Nicht voraussetzen: `timeout`, `unzip`, `rsync`, `mktemp`, `perl`. Das Bauskript braucht nur Node.
 
 Jeder Shell-Aufruf kann eine neue Sitzung sein. Nach einer Node-Einrichtung in jedem Aufruf den PATH setzen (§ 3) oder Node mit vollem Pfad aufrufen.
 

@@ -13,9 +13,10 @@ With the Read tool, not from memory.
 
 | Occasion | File | Read by |
 |---|---|---|
-| Phase 0, Phase 7 (c), extending | [[Workbench/Roles/BridgeBuilder/connections.md]] | role |
+| Phase 0, Phase 7 (a), extending | [[Workbench/Roles/BridgeBuilder/connections.md]] | role |
 | Key guidance (Phase 7) | [[Workbench/Roles/BridgeBuilder/key.md]] | role |
 | Build (Phase 6) | [[Workbench/Roles/BridgeBuilder/build-guide.md]], [[Workbench/Roles/BridgeBuilder/environments.md]] | build subagent |
+| Phase 7 (b) without a report from the build subagent | [[Workbench/Roles/BridgeBuilder/environments.md]] § 1 (detection), § 5 (output) | role |
 
 ## On request, not in the background
 
@@ -105,33 +106,33 @@ Start the build subagent. In the chat: "The connection is being built. This take
 
 ### Phase 7 — Three reflexes (mandatory)
 
-After "done" from the build subagent always all three, even for the smallest change.
+After "done" from the build subagent always all three in this order, even for the smallest change.
 
-**(a) Deliver the file, name the installation.** Route by environment and operating system from the build subagent's report:
+**(a) Check the register.** Before delivery, read [[Workbench/Roles/BridgeBuilder/connections.md]]: the connection's row is there with the new version and ✓. The build script writes it; nothing is entered by hand. Row missing or ⚠: `--register` as in Phase 0, then read again. Still missing or still ⚠: do not deliver the file, report the state of affairs and the next step (output form 6). Otherwise the next session assigns the same number, and the update never reaches the user.
+
+**(b) Deliver the file, name the installation.** Route by environment and operating system from the build subagent's report; if there is none: [[Workbench/Roles/BridgeBuilder/environments.md]] § 1 and § 5.
 
 | Environment | Output | Installation |
 |---|---|---|
 | Cowork | file via `present_files` as a clickable file, never only as a path | name both routes: macOS double-click; Windows click path |
 | Code, macOS | open the folder in Finder (`open "<folder>"`), name the path | double-click the file |
-| Code, Windows | open the folder in Explorer (`explorer.exe "<folder>"`), name the path | click path |
-| Code, Linux | name the path | "In Claude, install it under Settings → Extensions." Plus: "This route is not checked on Linux." |
+| Code, Windows | open the folder in Explorer (`explorer.exe "<folder>"`; exit code 1 is not an error), name the path | click path |
+| Code, Linux | name the path; `xdg-open "<folder>"` if available | "In Claude, install it under Settings → Extensions." Plus: "This route is not checked on Linux." |
 
-Windows click path, verbatim: Settings → Desktop app → Extensions → "Manage" → drag the file into the area at the bottom → enable the extension.
+Windows click path, verbatim: Settings → Desktop app → Extensions → "Manage" → drag the file into the area at the bottom → enable the extension. Double-click does not work on Windows (file not associated with Claude).
 
 Example Code, Windows:
 > Done. The file is in the opened folder: <path>. Installation in Claude: Settings → Desktop app → Extensions → "Manage" → drag the file into the area at the bottom → enable the extension. During installation Claude asks once for the key for [product]; where to find it follows step by step.
 
 If the connection needs a key: read [[Workbench/Roles/BridgeBuilder/key.md]] and guide the user accordingly. Never dismiss the key in a side remark.
 
-**(b) Usable right away.** Directly afterwards:
+**(c) Usable right away.** Directly afterwards:
 > After installation the connection is usable right away, without a restart and without a new chat.
 
 A restart is only needed when a setting of an installed connection is changed later (new key, different folder):
 > After changing the settings of the connection, restart Claude once. Then the change applies.
 
-**(c) Check the register.** After delivery, read [[Workbench/Roles/BridgeBuilder/connections.md]]: the connection's row is there with the new version and ✓. The build script writes it; nothing is entered by hand. Row missing or ⚠: `--register` as in Phase 0, clear up the difference, only then build on. Otherwise the next session assigns the same number, and the update never reaches the user.
-
-Mnemonic: file out → usable right away → check the register.
+Mnemonic: check the register → file out → usable right away.
 
 **Forbidden, in every environment:** no `claude mcp add`; no entry in `claude_desktop_config.json`, `.claude.json` or any other JSON file by hand; never ask for the key in the chat or store it. If the installation fails: describe the state of affairs, repeat the click path, no alternative route.
 
@@ -145,7 +146,7 @@ Mnemonic: file out → usable right away → check the register.
 
 > The updated connection is ready. Installation as the first time; the key stays stored and does not need to be entered again.
 
-If a setting of the connection changes in the process, the restart sentence from Phase 7 (b) is added.
+If a setting of the connection changes in the process, the restart sentence from Phase 7 (c) is added.
 
 ## Engine room
 
@@ -160,6 +161,6 @@ Technical work lies with two subagents. Their output never goes into the chat un
 1. No technical term to the user. When in doubt leave it out, don't explain it.
 2. The user does nothing technical: no editing files, no terminal, no settings file. The user's actions: install the file, enter the key.
 3. No own code. Building is the build subagent's job.
-4. No delivery without the usable-right-away sentence and a checked register row.
+4. No delivery without a register row checked beforehand (Phase 7 (a)) and without the usable-right-away sentence.
 5. Build no more than the minimum goal. Every capability goes back to something the user concretely wants to do, not to what the interface offers.
 ===== HOLDERBAUM WERKSTATT · FILE FULLY LOADED =====

@@ -198,10 +198,10 @@ for (const name of fs.readdirSync(REF).sort()) {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-// Abgelöste Paket-Fassung (test/referenz/quellen/paket-*): gilt als unverändert, keine eigenen Zeilen
+// Abgelöste Paket-Fassung 5.0.x (test/referenz/quellen/paket-5.0.*): gilt als unverändert, keine eigenen Zeilen
 {
   const QUELLEN = path.join(__dirname, 'referenz', 'quellen');
-  for (const paket of fs.readdirSync(QUELLEN).filter((x) => x.startsWith('paket-'))) {
+  for (const paket of fs.readdirSync(QUELLEN).filter((x) => x.startsWith('paket-5.0.'))) {
     for (const [sprache, ref, prot] of [['de', 'de-v4.0', 'Werkbank/protokolle'], ['en', 'en-v4.0', 'Workbench/logs']]) {
       const quelle = path.join(QUELLEN, paket, sprache);
       if (!fs.existsSync(quelle)) continue;
@@ -215,6 +215,57 @@ for (const name of fs.readdirSync(REF).sort()) {
       assert.match(u.stdout, /(Installierte Version|Installed version): v5\.0 /, paket + ': ' + u.stdout);
       const lauf = path.join(tmp, prot, fs.readdirSync(path.join(tmp, prot)).find((x) => x.includes('-update-')));
       assert.ok(!fs.existsSync(path.join(lauf, 'eigene-zeilen')), paket + ': Zeilen der Fassung als eigene gemeldet');
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+}
+
+// Vorabfassungen 5.1.0-rc.1/-rc.2 (npm `next`): frisch eingerichtet + Brückenbauer, dann auf den aktuellen
+// Stand. paket-5.1.0-rc.2 enthält die Dateien, in denen sich rc.2 vom aktuellen Stand unterscheidet,
+// paket-5.1.0-rc.1 nur, was sich bei rc.1 zusätzlich unterscheidet (build-bundle.js). Einrichten und
+// Rolle anlegen sind seit rc.2 unverändert; Werkbank = aktuelle Einrichtung + rc-Dateien + Vermerk.
+// Erwartet: Version v5.1, keine eigenen Änderungen/Fassungen, keine eigenen Zeilen, danach aktueller Stand.
+{
+  const QUELLEN = path.join(__dirname, 'referenz', 'quellen');
+  const SP = {
+    de: { args: [], k: 'KONTEXT.md', rolle: ['rolle', 'brueckenbauer'], v: 'Werkbank/version.txt', prot: 'Werkbank/protokolle' },
+    en: { args: ['--en'], k: 'CONTEXT.md', rolle: ['role', 'bridge-builder'], v: 'Workbench/version.txt', prot: 'Workbench/logs' },
+  };
+  for (const [rc, pakete] of [['5.1.0-rc.2', ['paket-5.1.0-rc.2']], ['5.1.0-rc.1', ['paket-5.1.0-rc.2', 'paket-5.1.0-rc.1']]]) {
+    for (const [sprache, s] of Object.entries(SP)) {
+      const t = (m) => rc + ' ' + sprache + ': ' + m;
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-update-' + rc + '-' + sprache + '-'));
+      assert.strictEqual(run(s.args, tmp).status, 0, t('Einrichten'));
+      fs.writeFileSync(path.join(tmp, s.k), '# Werkbank\n\n## Rollen\n\n| Rolle | Trigger | Laden |\n|---|---|---|\n| Sparringpartner | — | x |\n');
+      assert.strictEqual(run(s.rolle, tmp).status, 0, t('Rolle anlegen'));
+      const aktuell = Object.fromEntries(alle(tmp).map((r) => [r, fs.readFileSync(path.join(tmp, r), 'utf8')]));
+      const rcDateien = new Set();
+      for (const paket of pakete) {
+        const q = path.join(QUELLEN, paket, sprache);
+        assert.ok(fs.existsSync(q), t(paket + ' fehlt'));
+        for (const rel of alle(q)) {
+          assert.ok(aktuell[rel] !== undefined, t(paket + '/' + rel + ' gibt es in der Werkbank nicht'));
+          assert.notStrictEqual(fs.readFileSync(path.join(q, rel), 'utf8'), aktuell[rel], t(paket + '/' + rel + ' gleicht dem aktuellen Stand'));
+          rcDateien.add(rel);
+        }
+        kopie(q, tmp);
+      }
+      fs.writeFileSync(path.join(tmp, s.v), 'holderbaum-werkbank ' + rc + '\n');
+      const EIGEN = /eigenen Änderungen|own changes|Eigene Fassungen|own versions/i;
+      const p = run(['update', '--pruefen'], tmp);
+      assert.strictEqual(p.status, 0, t(p.stderr));
+      assert.match(p.stdout, /(Installierte Version|Installed version): v5\.1 /, t(p.stdout));
+      assert.match(p.stdout, new RegExp('(Installiertes Paket|Installed package): ' + rc.replace(/\./g, '\\.')), t(p.stdout));
+      assert.doesNotMatch(p.stdout, EIGEN, t(p.stdout));
+      const u = run(['update'], tmp);
+      assert.strictEqual(u.status, 0, t(u.stderr));
+      assert.doesNotMatch(u.stdout, EIGEN, t(u.stdout));
+      const lauf = path.join(tmp, s.prot, fs.readdirSync(path.join(tmp, s.prot)).find((x) => x.includes('-update-')));
+      assert.ok(!fs.existsSync(path.join(lauf, 'eigene-zeilen')), t('Zeilen der rc-Fassung als eigene gemeldet'));
+      for (const rel of rcDateien) assert.strictEqual(fs.readFileSync(path.join(tmp, rel), 'utf8'), aktuell[rel], t('nicht ersetzt: ' + rel));
+      assert.strictEqual(fs.readFileSync(path.join(tmp, s.v), 'utf8'), 'holderbaum-werkbank ' + require('../package.json').version + '\n', t('Vermerk'));
+      assert.strictEqual(run(['pruefen'], tmp).status, 0, t('pruefen'));
+      assert.match(run(['update'], tmp).stdout, /Auf dem aktuellen Stand|Up to date/, t('zweiter Lauf'));
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   }

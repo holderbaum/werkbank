@@ -1,7 +1,7 @@
 <!-- HOLDERBAUM-WERKSTATT · bridge-builder-environments · v5.1 -->
 # Environments (build subagent)
 
-Not for the user. Read by the build subagent before every build, together with [[Workbench/Roles/BridgeBuilder/build-guide.md]]. Covers: detecting the environment, shell, Node, network, file output, installation, prohibitions.
+Not for the user. Read by the build subagent before every build, together with [[Workbench/Roles/BridgeBuilder/build-guide.md]]; § 1 and § 5 also by the Bridge Builder when there is no report from the build subagent. Covers: detecting the environment, shell, Node, network, file output, installation, prohibitions.
 
 ## 1. Detecting the environment
 
@@ -25,7 +25,7 @@ In this order, the first match applies:
 | macOS | zsh or bash |
 | Linux, Cowork | bash |
 
-Windows: do not install Git Bash. If the shell tool itself is a bash (Git Bash already present), call PowerShell commands via `powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "…"`. Do not assume: `timeout`, `unzip`, `rsync`, `mktemp`, `perl`. The build script needs only Node.
+Windows: do not install Git Bash. If the shell tool itself is a bash (Git Bash already present) or `cmd.exe`, call PowerShell commands via `powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "…"`. If that fails too: abort the build, report `problem — shell — PowerShell not callable — environment: Code`. Do not assume: `timeout`, `unzip`, `rsync`, `mktemp`, `perl`. The build script needs only Node.
 
 Every shell call can be a new session. After a Node setup, set the PATH in every call (§ 3) or call Node with its full path.
 
