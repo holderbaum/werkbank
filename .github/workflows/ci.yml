@@ -4,7 +4,8 @@ on:
     branches: [main]
   pull_request:
 jobs:
-  # npm test ohne Netz-Teil von test/bauen.js, auf allen drei Betriebssystemen.
+  # npm test ohne Netz-Teil von test/bauen.js, auf allen drei Betriebssystemen. Unter Windows führt test/zeitzone.js
+  # Startbefehl, FORMAT.md-Befehle und Node-Block-Syntax in powershell.exe/pwsh direkt, über cmd.exe und über Git Bash aus.
   test:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -72,3 +73,23 @@ jobs:
           if (-not (($nutzer -split ';') -contains (Join-Path $env:LOCALAPPDATA 'Programs\node'))) { throw "Nutzer-PATH ohne Node: $nutzer" }
           & (Join-Path $env:LOCALAPPDATA 'Programs\node\node.exe') --version
           & (Join-Path $env:LOCALAPPDATA 'Programs\node\npx.cmd') --version
+      # Regel für Blöcke aus cmd.exe (umgebungen.md § 2): Block als .ps1 (UTF-8 ohne BOM) in %TEMP%, dann -File in Windows PowerShell 5.1.
+      - name: Node-Block über -File aus cmd.exe
+        shell: cmd
+        run: |
+          node -e "const fs=require('fs'); const m=fs.readFileSync('werkbank/de/zusatz/brueckenbauer/Werkbank/Rollen/Brueckenbauer/umgebungen.md','utf8').match(/```powershell\r?\n([\s\S]*?)```/); fs.writeFileSync(require('path').join(process.env.TEMP,'node-einrichten.ps1'),m[1])"
+          powershell -NoProfile -ExecutionPolicy Bypass -File "%TEMP%\node-einrichten.ps1"
+      # Spätere Aufrufe aus cmd.exe und Git Bash: PATH-Zeilen wörtlich aus umgebungen.md § 3 (test/zeitzone.js prüft den Wortlaut).
+      - name: Node aus cmd.exe (PATH-Zeile aus umgebungen.md)
+        shell: cmd
+        run: |
+          set "PATH=%LOCALAPPDATA%\Programs\node;%PATH%"
+          for /f "delims=" %%p in ('node -p process.execPath') do if /i not "%%p"=="%LOCALAPPDATA%\Programs\node\node.exe" (echo falscher Node: %%p & exit /b 1)
+          node -e "require('child_process').execSync('npx.cmd --version',{stdio:'inherit'})"
+      - name: Node aus Git Bash (PATH-Zeile aus umgebungen.md)
+        shell: bash
+        run: |
+          export PATH="$(cygpath -u "$LOCALAPPDATA")/Programs/node:$PATH"
+          ist=$(node -p process.execPath); soll="$(cygpath -w "$LOCALAPPDATA")\\Programs\\node\\node.exe"
+          [ "${ist,,}" = "${soll,,}" ] || { echo "falscher Node: $ist"; exit 1; }
+          node -e "require('child_process').execSync('npx.cmd --version',{stdio:'inherit'})"

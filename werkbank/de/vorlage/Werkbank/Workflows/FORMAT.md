@@ -9,10 +9,11 @@ der Agent direkt liest. Dazu bei Bedarf:
 - Gibt es `Werkbank/Workflows/FORMAT-lokal.md`: immer zusätzlich lesen; bei Widerspruch gilt sie.
 
 `<Zone>` ist die Zeitzone aus der KONTEXT.md (Always-Regeln). Jede Zeit, die ein Lauf schreibt oder
-vergleicht, entsteht mit `TZ=<Zone>`. Windows-PowerShell (kein `TZ=`): `$t` wie in Schritt 2 der `CLAUDE.md`
-bestimmen, dann `[TimeZoneInfo]::ConvertTime([DateTimeOffset]::UtcNow,$t).ToString('<Format>')` (`%Y-%m-%d` → `yyyy-MM-dd`,
+vergleicht, entsteht mit `TZ=<Zone>`. Windows (kein `TZ=`), in PowerShell: `$t` wie in Schritt 2 der `CLAUDE.md`
+bestimmen, dann im selben Aufruf `[TimeZoneInfo]::ConvertTime([DateTimeOffset]::UtcNow,$t).ToString('<Format>')` (`%Y-%m-%d` → `yyyy-MM-dd`,
 `%H:%M:%S` → `HH:mm:ss`); statt `find -newermt "<Start>"`: `Get-ChildItem`, `LastWriteTimeUtc` gegen
-`[TimeZoneInfo]::ConvertTimeToUtc([datetime]'<Start>',$t)`.
+`[TimeZoneInfo]::ConvertTimeToUtc([datetime]'<Start>',$t)`. Aus `cmd.exe` oder Git Bash den ganzen PowerShell-Befehl
+aufrufen wie in Schritt 2 der `CLAUDE.md`; im Befehl dafür nur `'…'`, kein `"`.
 
 ## Wie ein Lauf funktioniert
 
@@ -61,8 +62,8 @@ Werkbank/protokolle/<workflow>-<JJJJ-MM-TTThh-mm-ss>-<6 Zeichen>/
 ```
 
 - Zeitstempel: `TZ=<Zone> date '+%Y-%m-%dT%H-%M-%S'`. Sechs Zeichen:
-  `LC_ALL=C tr -dc 'a-z0-9' </dev/urandom | head -c 6` (Windows-PowerShell:
-  `-join ((48..57)+(97..122) | Get-Random -Count 6 | % {[char]$_})`). Anlegen mit `mkdir` **ohne** `-p` — existiert
+  `LC_ALL=C tr -dc 'a-z0-9' </dev/urandom | head -c 6` (Windows, PowerShell:
+  `-join ((48..57)+(97..122) | Get-Random -Count 6 | ForEach-Object {[char]$_})`). Anlegen mit `mkdir` **ohne** `-p` — existiert
   der Ordner schon, neue Zeichen ziehen.
 - Der Orchestrator legt ihn vor dem ersten Schritt an. Startzeit in `lauf.md` als
   `TZ=<Zone> date '+%Y-%m-%d %H:%M:%S'`. Am Ende eine Zeile `Ergebnis: <ein Satz>`.

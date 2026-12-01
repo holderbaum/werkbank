@@ -220,10 +220,10 @@ for (const name of fs.readdirSync(REF).sort()) {
   }
 }
 
-// Vorabfassungen 5.1.0-rc.1/-rc.2 (npm `next`): frisch eingerichtet + Brückenbauer, dann auf den aktuellen
-// Stand. paket-5.1.0-rc.2 enthält die Dateien, in denen sich rc.2 vom aktuellen Stand unterscheidet,
-// paket-5.1.0-rc.1 nur, was sich bei rc.1 zusätzlich unterscheidet (build-bundle.js). Einrichten und
-// Rolle anlegen sind seit rc.2 unverändert; Werkbank = aktuelle Einrichtung + rc-Dateien + Vermerk.
+// Vorabfassungen 5.1.0-rc.1 bis -rc.3 (npm `next`): frisch eingerichtet + Brückenbauer, dann auf den aktuellen
+// Stand. paket-5.1.0-rc.3 enthält die Dateien, in denen sich rc.3 vom aktuellen Stand unterscheidet,
+// paket-5.1.0-rc.2 und -rc.1 nur, was sich bei rc.2 bzw. rc.1 zusätzlich unterscheidet (rc.1: build-bundle.js).
+// Einrichten und Rolle anlegen sind seit rc.2 unverändert; Werkbank = aktuelle Einrichtung + rc-Dateien + Vermerk.
 // Erwartet: Version v5.1, keine eigenen Änderungen/Fassungen, keine eigenen Zeilen, danach aktueller Stand.
 {
   const QUELLEN = path.join(__dirname, 'referenz', 'quellen');
@@ -231,7 +231,8 @@ for (const name of fs.readdirSync(REF).sort()) {
     de: { args: [], k: 'KONTEXT.md', rolle: ['rolle', 'brueckenbauer'], v: 'Werkbank/version.txt', prot: 'Werkbank/protokolle' },
     en: { args: ['--en'], k: 'CONTEXT.md', rolle: ['role', 'bridge-builder'], v: 'Workbench/version.txt', prot: 'Workbench/logs' },
   };
-  for (const [rc, pakete] of [['5.1.0-rc.2', ['paket-5.1.0-rc.2']], ['5.1.0-rc.1', ['paket-5.1.0-rc.2', 'paket-5.1.0-rc.1']]]) {
+  for (const [rc, pakete] of [['5.1.0-rc.3', ['paket-5.1.0-rc.3']], ['5.1.0-rc.2', ['paket-5.1.0-rc.3', 'paket-5.1.0-rc.2']],
+    ['5.1.0-rc.1', ['paket-5.1.0-rc.3', 'paket-5.1.0-rc.2', 'paket-5.1.0-rc.1']]]) {
     for (const [sprache, s] of Object.entries(SP)) {
       const t = (m) => rc + ' ' + sprache + ': ' + m;
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-update-' + rc + '-' + sprache + '-'));

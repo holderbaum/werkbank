@@ -9,10 +9,11 @@ directly. Additionally, when needed:
 - If `Workbench/Workflows/FORMAT-local.md` exists: always read it too; on conflict it wins.
 
 `<Zone>` is the time zone from CONTEXT.md (always rules). Every time a run writes or compares is
-created with `TZ=<Zone>`. Windows PowerShell (no `TZ=`): determine `$t` as in step 2 of `CLAUDE.md`,
-then `[TimeZoneInfo]::ConvertTime([DateTimeOffset]::UtcNow,$t).ToString('<Format>')` (`%Y-%m-%d` → `yyyy-MM-dd`,
+created with `TZ=<Zone>`. Windows (no `TZ=`), in PowerShell: determine `$t` as in step 2 of `CLAUDE.md`,
+then in the same call `[TimeZoneInfo]::ConvertTime([DateTimeOffset]::UtcNow,$t).ToString('<Format>')` (`%Y-%m-%d` → `yyyy-MM-dd`,
 `%H:%M:%S` → `HH:mm:ss`); instead of `find -newermt "<start>"`: `Get-ChildItem`, `LastWriteTimeUtc` against
-`[TimeZoneInfo]::ConvertTimeToUtc([datetime]'<start>',$t)`.
+`[TimeZoneInfo]::ConvertTimeToUtc([datetime]'<start>',$t)`. From `cmd.exe` or Git Bash call the whole PowerShell command
+as in step 2 of `CLAUDE.md`; for that use only `'…'` in the command, no `"`.
 
 ## How a run works
 
@@ -60,8 +61,8 @@ Workbench/logs/<workflow>-<YYYY-MM-DDThh-mm-ss>-<6 chars>/
 ```
 
 - Timestamp: `TZ=<Zone> date '+%Y-%m-%dT%H-%M-%S'`. Six chars:
-  `LC_ALL=C tr -dc 'a-z0-9' </dev/urandom | head -c 6` (Windows PowerShell:
-  `-join ((48..57)+(97..122) | Get-Random -Count 6 | % {[char]$_})`). Create with `mkdir` **without** `-p` — if the
+  `LC_ALL=C tr -dc 'a-z0-9' </dev/urandom | head -c 6` (Windows, PowerShell:
+  `-join ((48..57)+(97..122) | Get-Random -Count 6 | ForEach-Object {[char]$_})`). Create with `mkdir` **without** `-p` — if the
   folder exists, draw new chars.
 - The orchestrator creates it before the first step. Start time in `run.md` as
   `TZ=<Zone> date '+%Y-%m-%d %H:%M:%S'`. At the end one line `Result: <one sentence>`.

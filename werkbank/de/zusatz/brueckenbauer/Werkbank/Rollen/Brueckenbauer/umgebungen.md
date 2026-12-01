@@ -25,7 +25,7 @@ Reihenfolge, erster Treffer gilt:
 | macOS | zsh oder bash |
 | Linux, Cowork | bash |
 
-Windows: Kein Git Bash nachinstallieren. Ist das Shell-Werkzeug selbst eine bash (Git Bash schon vorhanden) oder `cmd.exe`, PowerShell-Befehle über `powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "…"` aufrufen. Geht auch das nicht: Bau abbrechen, Rückmeldung `Problem — Shell — PowerShell nicht aufrufbar — Umgebung: Code`. Nicht voraussetzen: `timeout`, `unzip`, `rsync`, `mktemp`, `perl`. Das Bauskript braucht nur Node.
+Windows: Kein Git Bash nachinstallieren. Ist das Shell-Werkzeug selbst `cmd.exe` oder eine bash (Git Bash schon vorhanden), PowerShell so aufrufen: einzeilige Befehle ohne `"` aus `cmd.exe` mit `powershell -NoProfile -ExecutionPolicy Bypass -Command "<Befehl>"`, aus Git Bash mit `powershell -NoProfile -ExecutionPolicy Bypass -Command - <<'PS'`, darunter `<Befehl>` und `PS` je in einer eigenen Zeile. Mehrzeilige Blöcke (§ 3) und Befehle mit `"`: mit dem Datei-Werkzeug als `.ps1` im Temp-Ordner speichern (Windows-Pfad: `cmd.exe` `echo %TEMP%`, Git Bash `cygpath -w "$TEMP"`), dann aus beiden Shells `powershell -NoProfile -ExecutionPolicy Bypass -File "<Windows-Pfad der .ps1>"`. Nie `-Command "…"` aus Git Bash: bash ersetzt darin jedes `$`. Geht auch das nicht: Bau abbrechen, Rückmeldung `Problem — Shell — PowerShell nicht aufrufbar — Umgebung: Code`. Nicht voraussetzen: `timeout`, `unzip`, `rsync`, `mktemp`, `perl`. Das Bauskript braucht nur Node.
 
 Jeder Shell-Aufruf kann eine neue Sitzung sein. Nach einer Node-Einrichtung in jedem Aufruf den PATH setzen (§ 3) oder Node mit vollem Pfad aufrufen.
 
@@ -65,6 +65,7 @@ node --version
 - Nutzer-PATH nur über `[Environment]::SetEnvironmentVariable(..., 'User')`, nicht `setx` (kürzt auf 1024 Zeichen).
 - PATH zusätzlich im laufenden Prozess setzen (`$env:Path`, letzte Zeilen); in späteren Aufrufen wiederholen: `$env:Path = "$env:LOCALAPPDATA\Programs\node;$env:Path"`.
 - npm und npx unter Windows als `npm.cmd` und `npx.cmd` aufrufen. `npm` allein startet in PowerShell `npm.ps1`, das die Ausführungsrichtlinie blockieren kann.
+- Shell `cmd.exe` oder Git Bash: `$env:Path` gilt nur im PowerShell-Aufruf. Dort in jedem Aufruf vorher `set "PATH=%LOCALAPPDATA%\Programs\node;%PATH%"` (`cmd.exe`) bzw. `export PATH="$(cygpath -u "$LOCALAPPDATA")/Programs/node:$PATH"` (Git Bash).
 
 **macOS und Linux** (Ziel `~/.local/node`):
 

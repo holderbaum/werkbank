@@ -1,0 +1,16 @@
+<!-- HOLDERBAUM-WERKSTATT · claude-md · v5.1 -->
+# Workbench
+
+This folder is a workbench. Its manual is CONTEXT.md:
+
+@CONTEXT.md
+
+Before the first reply — whether "hi", a question or a task:
+1. Follow CONTEXT.md above completely, in particular load a role (§ Working mode) — with the Read
+   tool, not from memory.
+2. Run `TZ=<time zone from CONTEXT.md> date '+%Y-%m-%d %H:%M %A %Z'` in the terminal.
+   Windows PowerShell: `$z='<time zone from CONTEXT.md>'; $w=@{'Europe/Berlin'='W. Europe';'Europe/Vienna'='W. Europe';'Europe/Zurich'='W. Europe';'Europe/London'='GMT';'America/New_York'='Eastern'}[$z]; try{$t=[TimeZoneInfo]::FindSystemTimeZoneById($z)}catch{try{$t=[TimeZoneInfo]::FindSystemTimeZoneById("$w Standard Time")}catch{$t=[TimeZoneInfo]::Local}}; [TimeZoneInfo]::ConvertTime([DateTimeOffset]::UtcNow,$t).ToString('yyyy-MM-dd HH:mm dddd zzz ')+$t.Id`
+
+This file comes from the package holderbaum-werkbank and is replaced on updates. Own content belongs
+in CONTEXT.md.
+<!-- ===== HOLDERBAUM WERKSTATT · FILE FULLY LOADED ===== -->

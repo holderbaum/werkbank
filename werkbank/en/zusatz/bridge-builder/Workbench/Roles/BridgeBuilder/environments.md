@@ -25,7 +25,7 @@ In this order, the first match applies:
 | macOS | zsh or bash |
 | Linux, Cowork | bash |
 
-Windows: do not install Git Bash. If the shell tool itself is a bash (Git Bash already present) or `cmd.exe`, call PowerShell commands via `powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "…"`. If that fails too: abort the build, report `problem — shell — PowerShell not callable — environment: Code`. Do not assume: `timeout`, `unzip`, `rsync`, `mktemp`, `perl`. The build script needs only Node.
+Windows: do not install Git Bash. If the shell tool itself is `cmd.exe` or a bash (Git Bash already present), call PowerShell like this: single-line commands without `"` from `cmd.exe` with `powershell -NoProfile -ExecutionPolicy Bypass -Command "<command>"`, from Git Bash with `powershell -NoProfile -ExecutionPolicy Bypass -Command - <<'PS'`, below it `<command>` and `PS`, each on its own line. Multi-line blocks (§ 3) and commands with `"`: save them with the file tool as `.ps1` in the temp folder (Windows path: `cmd.exe` `echo %TEMP%`, Git Bash `cygpath -w "$TEMP"`), then from either shell `powershell -NoProfile -ExecutionPolicy Bypass -File "<Windows path of the .ps1>"`. Never `-Command "…"` from Git Bash: bash replaces every `$` inside it. If that fails too: abort the build, report `problem — shell — PowerShell not callable — environment: Code`. Do not assume: `timeout`, `unzip`, `rsync`, `mktemp`, `perl`. The build script needs only Node.
 
 Every shell call can be a new session. After a Node setup, set the PATH in every call (§ 3) or call Node with its full path.
 
@@ -65,6 +65,7 @@ node --version
 - Set the user PATH only via `[Environment]::SetEnvironmentVariable(..., 'User')`, not `setx` (truncates to 1024 characters).
 - Also set the PATH in the running process (`$env:Path`, last lines); repeat in later calls: `$env:Path = "$env:LOCALAPPDATA\Programs\node;$env:Path"`.
 - On Windows call npm and npx as `npm.cmd` and `npx.cmd`. `npm` alone starts `npm.ps1` in PowerShell, which the execution policy can block.
+- Shell `cmd.exe` or Git Bash: `$env:Path` only applies within the PowerShell call. There, in every call first `set "PATH=%LOCALAPPDATA%\Programs\node;%PATH%"` (`cmd.exe`) or `export PATH="$(cygpath -u "$LOCALAPPDATA")/Programs/node:$PATH"` (Git Bash).
 
 **macOS and Linux** (target `~/.local/node`):
 
