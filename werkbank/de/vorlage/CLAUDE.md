@@ -1,4 +1,4 @@
-<!-- HOLDERBAUM-WERKSTATT · claude-md · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · claude-md · v5.1 -->
 # Werkbank
 
 Dieser Ordner ist eine Werkbank. Ihre Anleitung ist die KONTEXT.md:

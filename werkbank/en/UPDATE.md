@@ -110,6 +110,11 @@ Gets aligned (only what differs):
 16. Line "Time zone" under "Further": derive the zone from the
     workbench's content (company seat, address); nothing found →
     `Europe/London`. Don't ask.
+17. Additional roles (e.g. Bridge Builder): applies in mode ADD too.
+    If the package updated an additional role, the instruction for
+    it is here, otherwise this point is dropped:
+
+{ZUSATZ}
 
 Then read CONTEXT.md again: is every piece of the user's content
 from `alt/` still there? Something missing → put it back.
@@ -137,10 +142,10 @@ files were newly created in steps A–B (e.g. an own rule).
 Report to the user, three to five lines, everyday language, no
 file names or paths:
 - If the workbench came from a version before v5.0 (findings:
-  installed version): "Workbench is on v5.0." and in one sentence
+  installed version): "Workbench is on v5.1." and in one sentence
   what's new: leaner roles, files by drag & drop into the chat,
   future updates with "update the workbench". If it was already on
-  v5.0: "Workbench is updated."
+  v5.0 or newer: "Workbench is updated."
 - If step C asked for something and the user confirmed it: in one
   sentence what it brings (e.g. "The time is now right
   everywhere.").

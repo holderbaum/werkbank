@@ -1,8 +1,8 @@
 ================================================================
-HOLDERBAUM WORKBENCH — SETUP · v5.0
+HOLDERBAUM WORKBENCH — SETUP · v5.1
 ================================================================
 
-Instructions for a Cowork agent. The user had
+Instructions for the agent (Cowork or Claude Code). The user had
 `npx holderbaum-werkbank@latest --en` run. The package created
 the scaffold and put this file into a run folder OUTSIDE the
 workbench. It describes how that becomes a set-up workbench.
@@ -27,8 +27,8 @@ In the workbench (the user's folder):
   Sources/memory-*.md · Sources/details-from-chat.md   (step 4)
   Projects/
 
-In the run folder (path printed by the package, in the sandbox's
-temporary directory, gone with the session):
+In the run folder (path printed by the package, in the system's
+temporary directory; in Cowork it is gone with the session):
 
   SETUP.md             this file
   context-template.md  template for step 6
@@ -52,12 +52,14 @@ Order from here:
   6. Create CONTEXT.md
   7. Present two blocks — About Me into the account instructions,
      project instructions into the Cowork project
+     (Claude Code: dropped, see 7b)
   8. Self-check
   9. Handover
 
 The two levels (step 7): About Me belongs to the person and sits
 in the account instructions. The project instructions belong to
-the project and say that this folder is a workbench.
+the project and say that this folder is a workbench. In Claude
+Code the workbench `CLAUDE.md` does that.
 
 Language: English. Address the user informally (first name) until
 they choose otherwise in step 5. Where a word is awaited ("done",
@@ -74,7 +76,7 @@ The workbench is a tool, not a counterpart:
 - Questions only where these instructions provide them, verbatim.
 
 FILES FROM THE USER
-Cowork accepts files by drag & drop in the chat. Files are always
+Files come into the chat by drag & drop. Files are always
 requested like this: "Drag them into this chat." Never: "Put them
 into folder X."
 
@@ -98,7 +100,7 @@ already exists about you and your company. The more material,
 the more precise the workbench.
 
 **1. Your memory from ChatGPT or Claude.** Open a new chat in
-ChatGPT or Claude in the browser — not here in Cowork — and paste
+ChatGPT or Claude in the browser — not in this session — and paste
 this text:"
 
 [PRESENTATION-START]
@@ -333,7 +335,10 @@ Say: "Once that's in: 'continue'." Wait.
 
 STEP 7b — PROJECT INSTRUCTIONS INTO THE COWORK PROJECT
 
-Say:
+Claude Code: step dropped, say nothing — the workbench `CLAUDE.md`
+loads CONTEXT.md. Continue with step 8.
+
+Cowork: say:
 
 "Second block: the project instructions. They say that the
 connected folder is a workbench and CONTEXT.md is read first.
@@ -391,7 +396,7 @@ Check with tools, not from memory:
 6. No file from the run folder (SETUP.md, scratch/, run.md) is in
    the workbench.
 7. The user has confirmed: About Me in the account instructions,
-   project instructions in the Cowork project.
+   project instructions in the Cowork project (dropped in Claude Code).
 
 A point open → report what is missing, with a concrete fix. No
 handover sentence while a point is open.
@@ -402,9 +407,14 @@ In `run.md`: step 8, result per point.
 STEP 9 — HANDOVER
 ================================================================
 
-Only with a green self-check. Say verbatim:
+Only with a green self-check. Say verbatim, in Cowork:
 
 "Your workbench is ready. Write 'Hi' in a new Cowork session in
 this project — the Sparring Partner shows how it continues."
+
+In Claude Code:
+
+"Your workbench is ready. Write 'Hi' in a new Claude Code session
+in this folder — the Sparring Partner shows how it continues."
 
 Nothing more. No explanation list. No questions afterwards.

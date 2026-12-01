@@ -1,0 +1,19 @@
+# 0 Runtime-Dependencies: der Server läuft allein mit Node-Builtins.
+# node_modules enthält NUR Dev-Werkzeug (typescript, mcpb, @types) und wird
+# komplett ausgeschlossen. Es gibt nichts Ausführbares darin, das mit muss.
+#
+# Auslieferungsweg ist ohnehin `npm run bundle` (bin/build-bundle.sh): baut
+# aus sauberem Staging (dist + package.json + manifest, kein node_modules).
+# Diese Datei ist die Absicherung, falls jemand direkt `mcpb pack` aufruft.
+
+node_modules/
+src/
+tsconfig.json
+*.ts
+*.d.ts
+*.d.ts.map
+*.js.map
+.git/
+.DS_Store
+package-lock.json
+*.mcpb

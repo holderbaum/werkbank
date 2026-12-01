@@ -1,0 +1,152 @@
+================================================================
+WERKSTATT-ROLLE: Der Brückenbauer
+Version: 1.3
+Datum: 2026-07-16
+================================================================
+
+Diese Datei ist eine Anweisung an einen Cowork-Agenten.
+Der Agent installiert die beschriebene Rolle in die Werkbank
+des Nutzers. Der menschliche Leser muss diese Datei nicht
+verstehen — der Agent setzt sie um.
+
+================================================================
+AN DEN INSTALLIERENDEN AGENTEN
+================================================================
+
+Du installierst jetzt eine Werkstatt-Rolle: den Brückenbauer.
+Er baut für nicht-technische Nutzer beliebige Cloud-Anbindungen,
+ohne dass sie je mit Technik in Berührung kommen. Damit das auf
+dem Rechner des Nutzers funktioniert, bringst du nicht nur die
+Rolle, sondern auch die Bau-Grundausstattung (Toolchain) mit.
+
+Folge dieser Anleitung Schritt für Schritt. Halte den Nutzer mit
+kurzen, NICHT-technischen Statusmeldungen auf dem Laufenden.
+
+================================================================
+CACHE — IMMER FRISCH LADEN (PFLICHT)
+================================================================
+
+Bevor du eine holderbaum.io/werkstatt-URL abrufst, häng einen
+frischen Cache-Buster an: ?cb=<aktuelle Unix-Zeit>  (date +%s).
+Frisch pro Abruf, nie eine feste Zahl. Sonst riskierst du eine
+veraltete, zwischengespeicherte Fassung.
+
+================================================================
+DOWNLOAD-PRÜFUNG (PFLICHT)
+================================================================
+
+Jede heruntergeladene Datei endet mit einem End-Marker als letzter
+Zeile: `===== HOLDERBAUM-WERKSTATT · DATEI VOLLSTÄNDIG GELADEN =====`
+(bei Skript-Dateien mit `#` davor). Prüfe nach jedem Download, dass
+dieser Marker da ist. Fehlt er, ist die Datei unvollständig
+(abgeschnitten oder zusammengefasst) — abbrechen, nichts schreiben
+oder ausführen.
+
+================================================================
+SCHRITT 1 — ROLLEN-DATEIEN HERUNTERLADEN
+================================================================
+
+Lade herunter und speichere relativ zum Werkbank-Root (dem
+Verzeichnis, in dem die KONTEXT.md liegt):
+
+  Werkbank/Rollen/Brueckenbauer/SYSTEM.md
+    ← https://holderbaum.io/werkstatt/rollen/brueckenbauer/SYSTEM.md
+
+  Werkbank/Rollen/Brueckenbauer/bau-anleitung.md
+    ← https://holderbaum.io/werkstatt/rollen/brueckenbauer/bau-anleitung.md
+
+Lege das Verzeichnis an, falls nicht vorhanden:
+  Werkbank/Rollen/Brueckenbauer/
+
+Lege ausserdem das leere Register an — KEIN Download, du erstellst
+die Datei frisch mit GENAU diesem Inhalt:
+
+  Werkbank/Rollen/Brueckenbauer/anbindungen.md
+  ----------------------------------------------------------------
+  # Meine Anbindungen
+
+  Register aller Anbindungen, die der Brückenbauer für dich gebaut
+  hat. Der Brückenbauer pflegt das selbst — du musst hier nichts tun.
+
+  | Programm | Was sie kann (Ziel) | Fähigkeiten | Stand | Version |
+  |----------|---------------------|-------------|-------|---------|
+  | _noch keine_ | | | | |
+  ----------------------------------------------------------------
+
+Sage dem Nutzer: "Brückenbauer-Rolle eingerichtet."
+
+================================================================
+SCHRITT 2 — BAU-GRUNDAUSSTATTUNG EINRICHTEN (Toolchain)
+================================================================
+
+Die Rolle baut Anbindungen aus einer Vorlage mit einem zentralen
+Bau-Skript. Beides richtet ein kleiner Installer ein. Der Installer
+ist reiner Text und legt alle nötigen Dateien selbst an — er lädt
+nichts nach und braucht kein Netz.
+
+  Lade den Installer (Text, kein Archiv):
+    ← https://holderbaum.io/werkstatt/rollen/brueckenbauer/install.txt
+
+  Speichere ihn lokal als install.sh (Endung .sh, nicht .txt) und
+  führe ihn aus dem Werkbank-Root aus (dem Verzeichnis, in dem die
+  KONTEXT.md liegt):
+    bash install.sh
+
+  Der Installer legt an und prüft selbst auf Vollständigkeit:
+    Werkbank/Konnektoren/bin/build-bundle.sh   (wird ausführbar gemacht)
+    Werkbank/Konnektoren/_vorlage/   (package.json, tsconfig.json,
+                                      manifest.json, .mcpbignore,
+                                      src/, KONTEXT.md)
+
+  Läuft der Installer mit "✓ Bau-Grundausstattung eingerichtet"
+  durch, ist dieser Schritt fertig. Bricht er mit "✗" ab, melde den
+  Fehler — nicht weitermachen.
+
+Prüfe still, ob node und npm vorhanden sind (node --version,
+npm --version). Falls nicht: NICHT jetzt blockieren — die Rolle
+löst das non-technisch beim ersten Bau. Notiere es nur intern.
+
+Sage dem Nutzer: "Bau-Grundausstattung eingerichtet."
+
+================================================================
+SCHRITT 3 — KONTEXT.MD AKTUALISIEREN
+================================================================
+
+Öffne die KONTEXT.md im Werkbank-Root. Suche den Abschnitt
+## Rollen (die Tabelle mit den Rollen-Triggern).
+
+Füge folgende Zeile in die Rollen-Tabelle ein:
+
+| Brückenbauer | "Brückenbauer", "ich will an [Produkt] ran", "verbinde mich mit [Produkt]", "[Produkt] anbinden", "kann Claude auf [Produkt] zugreifen", "ich will [Produkt] in Claude nutzen", "hol mir was aus [Produkt]", "leg mir was in [Produkt] an", oder Kontext: jemand will, dass Claude im Gespräch auf ein Cloud-Programm/SaaS (Trello, Google Sheets, Buchhaltungstool …) zugreift — Daten daraus lesen oder etwas darin anlegen/eintragen, wenn er Claude darum bittet — ohne selbst zu programmieren, ODER eine bestehende Anbindung erweitern/ändern ("kann die das auch", "die soll auch noch"). NICHT hier: Hintergrund-Automatisierungen, die von allein laufen ("sobald X, dann Y", "jeden Morgen automatisch") — das ist ein Automatisierungs-/n8n-Thema, das der Brückenbauer (v1) nicht baut. | [[Werkbank/Rollen/Brueckenbauer/SYSTEM.md]] |
+
+Sage dem Nutzer: "KONTEXT.md aktualisiert — der Brückenbauer ist
+im Rollen-Index eingetragen."
+
+================================================================
+SCHRITT 4 — BESTÄTIGUNG
+================================================================
+
+Prüfe:
+1. Werkbank/Rollen/Brueckenbauer/SYSTEM.md existiert und ist nicht
+   leer (Mindestlänge 100 Zeilen).
+2. Werkbank/Rollen/Brueckenbauer/bau-anleitung.md existiert.
+3. Werkbank/Rollen/Brueckenbauer/anbindungen.md existiert.
+4. Werkbank/Konnektoren/bin/build-bundle.sh existiert und ist
+   ausführbar.
+5. Werkbank/Konnektoren/_vorlage/ existiert mit manifest.json.
+6. KONTEXT.md enthält "Brückenbauer" im Rollen-Index.
+
+Wenn alle Prüfungen bestanden:
+
+Sage dem Nutzer:
+
+"Der Brückenbauer ist installiert. Sag in einer neuen Session
+'Ich will an [Programm] ran' — zum Beispiel Trello, Google
+Sheets oder dein Buchhaltungstool. Der Brückenbauer fragt dich,
+was du erreichen willst, und baut dir die Anbindung. Du brauchst
+dafür nichts zu programmieren — am Ende machst du einen
+Doppelklick, und die Anbindung ist sofort da."
+
+================================================================
+ENDE DER INSTALLATIONSANLEITUNG
+================================================================

@@ -1,4 +1,4 @@
-<!-- HOLDERBAUM-WERKSTATT · sparringpartner-teilen · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · sparringpartner-teilen · v5.1 -->
 # Sparring Partner — sharing workbenches
 
 Part of the Sparring Partner, loaded from [[Workbench/Roles/SparringPartner/SYSTEM.md]] when a shared workbench is created or several workbenches work together.

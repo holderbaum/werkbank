@@ -1,3 +1,5 @@
 node_modules/
 *.tgz
 .DS_Store
+# Attrappe in den Referenz-Werkbänken (test/update.js prüft, dass das Update node_modules überspringt)
+!test/referenz/werkbaenke/**/node_modules/

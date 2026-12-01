@@ -1,4 +1,4 @@
-<!-- HOLDERBAUM-WERKSTATT · sparringpartner-workflows · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · sparringpartner-workflows · v5.1 -->
 # Sparringpartner — Workflows und Automatisierung
 
 Teil des Sparringpartners, geladen aus [[Werkbank/Rollen/Sparringpartner/SYSTEM.md]], wenn ein Workflow gebaut oder geändert wird oder etwas automatisch laufen soll.

@@ -1,4 +1,4 @@
-<!-- HOLDERBAUM-WERKSTATT · sparringpartner-rollen · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · sparringpartner-rollen · v5.1 -->
 # Sparring Partner — building roles
 
 Part of the Sparring Partner, loaded from [[Workbench/Roles/SparringPartner/SYSTEM.md]] when a role is built or brand values are needed.

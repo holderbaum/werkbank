@@ -1,4 +1,4 @@
-<!-- HOLDERBAUM-WERKSTATT · format-schreiben · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · format-schreiben · v5.1 -->
 # Workflow-Format — Schreiben
 
 Gelesen nur, wenn ein Workflow gebaut oder geändert wird. Was ein Lauf zum Ausführen braucht, steht

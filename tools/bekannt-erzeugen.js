@@ -2,7 +2,10 @@
 'use strict';
 // Erzeugt lib/bekannt.json: Prüfsumme jeder je ausgelieferten Werkzeug-Datei →
 // Versionen, in denen sie so ausgeliefert wurde, und Sprache. Quelle: die
-// Referenz-Werkbänke (test/referenz/werkbaenke) und die aktuelle Vorlage.
+// Referenz-Werkbänke (test/referenz/werkbaenke), die aktuelle Vorlage, die
+// Zusatzrollen (werkbank/<sprache>/zusatz/) und deren Vorgänger außerhalb des
+// Pakets (test/referenz/quellen/brueckenbauer-v1.x/). lib/zeilen.json: jede Zeile
+// dieser Dateien (Prüfsumme), Grundlage für „eigene Zeilen“.
 // Aufruf aus der Repo-Wurzel: node tools/bekannt-erzeugen.js [--pruefen]
 const fs = require('fs');
 const path = require('path');
@@ -31,9 +34,10 @@ function alle(dir, rel = '') {
 const bekannt = {};
 const zeilen = new Set();
 const zeilenSumme = (z) => crypto.createHash('sha256').update(z.trim().replace(/\s+/g, ' ')).digest('hex').slice(0, 8);
-function eintragen(datei, version, sprache) {
-  for (const z of norm(fs.readFileSync(datei, 'utf8')).split('\n')) if (z.trim()) zeilen.add(zeilenSumme(z));
-  const h = summe(datei);
+function eintragen(datei, version, sprache) { eintragenText(fs.readFileSync(datei, 'utf8'), version, sprache); }
+function eintragenText(text, version, sprache) {
+  for (const z of norm(text).split('\n')) if (z.trim()) zeilen.add(zeilenSumme(z));
+  const h = crypto.createHash('sha256').update(norm(text)).digest('hex');
   const e = bekannt[h] || (bekannt[h] = { sprache, versionen: [] });
   if (!e.versionen.includes(version)) e.versionen.push(version);
 }
@@ -60,6 +64,38 @@ for (const name of fs.readdirSync(quellen).filter((n) => n.startsWith('paket-'))
   for (const sprache of ['de', 'en']) {
     const d = path.join(quellen, name, sprache);
     if (fs.existsSync(d)) for (const rel of alle(d)) eintragen(path.join(d, rel), version, sprache);
+  }
+}
+// Zusatzrollen der aktuellen Fassung (Rolle, Register, Bauwerkzeuge, Konnektor-Vorlage).
+for (const sprache of ['de', 'en']) {
+  const z = path.join(WURZEL, 'werkbank', sprache, 'zusatz');
+  if (!fs.existsSync(z)) continue;
+  for (const name of fs.readdirSync(z).sort()) {
+    const d = path.join(z, name);
+    if (!fs.statSync(d).isDirectory()) continue;
+    for (const rel of alle(d)) eintragen(path.join(d, rel), AKTUELL, sprache);
+  }
+}
+// Brückenbauer v1.0–v1.4 (Content-Repo, test/referenz/quellen/brueckenbauer-v1.x/<version>[-<commit>]/<sprache>/):
+// Rolle und Bau-Anleitung wie veröffentlicht; die Bauwerkzeuge stecken als Heredocs in install.txt.
+const BB = path.join(quellen, 'brueckenbauer-v1.x');
+const HEREDOC = /^cat > "\$DEST\/([^"]+)" <<'(\w+)'\n([\s\S]*?)^\2$/gm;
+if (fs.existsSync(BB)) {
+  for (const name of fs.readdirSync(BB).sort()) {
+    const m = /^v(\d+\.\d+)(?:-|$)/.exec(name);
+    if (!m) continue;
+    for (const sprache of ['de', 'en']) {
+      const d = path.join(BB, name, sprache);
+      if (!fs.existsSync(d)) continue;
+      for (const datei of ['SYSTEM.md', 'bau-anleitung.md', 'build-guide.md']) {
+        if (fs.existsSync(path.join(d, datei))) eintragen(path.join(d, datei), 'v' + m[1], sprache);
+      }
+      if (fs.existsSync(path.join(d, 'install.txt'))) {
+        for (const h of fs.readFileSync(path.join(d, 'install.txt'), 'utf8').replace(/\r\n/g, '\n').matchAll(HEREDOC)) {
+          if (h[3].trim()) eintragenText(h[3], 'v' + m[1], sprache);
+        }
+      }
+    }
   }
 }
 const sortiert = {};

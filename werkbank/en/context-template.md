@@ -3,7 +3,7 @@
 This file is the sign on the wall. Every agent reads it when
 entering this workbench.
 
-> Bootstrap info: Workbench version v5.0, created with the
+> Bootstrap info: Workbench version v5.1, created with the
 > package holderbaum-werkbank. Update: "Update the workbench"
 > (workflow `workbench-update`). Source: https://github.com/holderbaum/werkbank
 

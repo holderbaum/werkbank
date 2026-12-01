@@ -1,0 +1,20 @@
+# 0 Runtime-Dependencies: Der Server läuft allein mit Node-Builtins.
+# node_modules enthält nur Dev-Werkzeug (typescript, @types) und bleibt draußen.
+#
+# Auslieferungsweg ist das Bauskript (node ../bin/build-bundle.js): Es baut in einer
+# Temp-Kopie aus sauberem Staging (dist + package.json + manifest, kein node_modules).
+# Diese Datei ist die Absicherung, falls jemand direkt `mcpb pack` aufruft.
+
+node_modules/
+src/
+tsconfig.json
+*.ts
+*.d.ts
+*.d.ts.map
+*.js.map
+.git/
+.DS_Store
+package-lock.json
+auslieferungen.log
+KONTEXT.md
+*.mcpb

@@ -1,4 +1,4 @@
-<!-- HOLDERBAUM-WERKSTATT · format · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · format · v5.1 -->
 # Workflow format — running
 
 The grammar by which an agent runs a workflow. A workflow is a Markdown file the agent reads

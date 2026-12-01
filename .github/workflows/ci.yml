@@ -4,10 +4,13 @@ on:
     branches: [main]
   pull_request:
 jobs:
+  # npm test ohne Netz-Teil von test/bauen.js, auf allen drei Betriebssystemen.
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
         node: [18, 20, 22]
     steps:
       - uses: actions/checkout@v4
@@ -15,3 +18,57 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
+        env:
+          WERKBANK_OHNE_NETZ: '1'
+
+  # Windows-Checkout mit CRLF: Versionszeilen, Marker und Zeilenvergleich dürfen nicht an \r scheitern.
+  crlf:
+    runs-on: windows-latest
+    steps:
+      - run: git config --global core.autocrlf true
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+        env:
+          WERKBANK_OHNE_NETZ: '1'
+
+  # Bauskript der Zusatzrolle mit Netz: _vorlage mit Test-Tool bauen, mcpb pack/unpack, Smoke-Test.
+  bauen:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node test/bauen.js
+
+  # Node ohne Adminrechte ins Nutzerverzeichnis (PowerShell-Block aus umgebungen.md), Node vorher aus dem PATH.
+  # Grenze: Der Runner hat Adminrechte; „ohne Admin“ ist nur durch den Nutzer-PATH nachgestellt.
+  node-nutzerverzeichnis:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PowerShell-Block aus umgebungen.md ausführen
+        shell: pwsh
+        run: |
+          foreach ($datei in @('werkbank/de/zusatz/brueckenbauer/Werkbank/Rollen/Brueckenbauer/umgebungen.md',
+                               'werkbank/en/zusatz/bridge-builder/Workbench/Roles/BridgeBuilder/environments.md')) {
+            $md = Get-Content -Raw -Encoding utf8 $datei
+            $m = [regex]::Match($md, '```powershell\r?\n([\s\S]*?)```')
+            if (-not $m.Success) { throw "PowerShell-Block fehlt: $datei" }
+            if ($datei -like '*/de/*') { $block = $m.Groups[1].Value }
+          }
+          $env:Path = ($env:Path -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'node.exe')) }) -join ';'
+          if (Get-Command node -ErrorAction SilentlyContinue) { throw 'node ist noch im PATH' }
+          Invoke-Expression $block
+          $nutzer = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if (-not (($nutzer -split ';') -contains (Join-Path $env:LOCALAPPDATA 'Programs\node'))) { throw "Nutzer-PATH ohne Node: $nutzer" }
+          & (Join-Path $env:LOCALAPPDATA 'Programs\node\node.exe') --version
+          & (Join-Path $env:LOCALAPPDATA 'Programs\node\npx.cmd') --version

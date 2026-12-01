@@ -1,4 +1,4 @@
-<!-- HOLDERBAUM-WERKSTATT · format-schreiben · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · format-schreiben · v5.1 -->
 # Workflow format — writing
 
 Read only when a workflow is built or changed. What a run needs for running is in

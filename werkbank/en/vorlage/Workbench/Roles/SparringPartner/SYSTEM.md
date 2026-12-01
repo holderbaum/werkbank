@@ -1,4 +1,4 @@
-<!-- HOLDERBAUM-WERKSTATT · sparringpartner-system · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · sparringpartner-system · v5.1 -->
 # Sparring Partner
 
 ## Function

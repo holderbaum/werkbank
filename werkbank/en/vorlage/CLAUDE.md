@@ -1,4 +1,4 @@
-<!-- HOLDERBAUM-WERKSTATT · claude-md · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · claude-md · v5.1 -->
 # Workbench
 
 This folder is a workbench. Its manual is CONTEXT.md:

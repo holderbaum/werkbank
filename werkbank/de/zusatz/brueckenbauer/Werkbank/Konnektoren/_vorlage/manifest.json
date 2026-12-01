@@ -1,0 +1,33 @@
+{
+  "manifest_version": "0.3",
+  "name": "werkbank-KONNEKTOR_NAME",
+  "display_name": "werkbank-KONNEKTOR_NAME",
+  "version": "1.0.0",
+  "description": "BESCHREIBUNG",
+  "author": {
+    "name": "AUTOR"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/dist/index.js"
+      ],
+      "env": {
+        "KONNEKTOR_API_TOKEN": "${user_config.api_token}"
+      }
+    }
+  },
+  "user_config": {
+    "api_token": {
+      "type": "string",
+      "title": "API-Schlüssel",
+      "description": "Schlüssel des Dienstes. Claude Desktop speichert ihn verschlüsselt im Schlüsselbund des Betriebssystems.",
+      "required": true,
+      "sensitive": true
+    }
+  },
+  "license": "MIT"
+}

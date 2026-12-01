@@ -1,8 +1,8 @@
 ================================================================
-HOLDERBAUM WERKBANK — SETUP · v5.0
+HOLDERBAUM WERKBANK — SETUP · v5.1
 ================================================================
 
-Anweisung an einen Cowork-Agenten. Der Nutzer hat
+Anweisung an den Agenten (Cowork oder Claude Code). Der Nutzer hat
 `npx holderbaum-werkbank@latest` ausführen lassen. Das Paket hat
 das Gerüst angelegt und diese Datei in einen Lauf-Ordner
 AUSSERHALB der Werkbank gelegt. Sie beschreibt, wie daraus eine
@@ -29,8 +29,8 @@ In der Werkbank (Ordner des Nutzers):
   Projekte/
 
 Im Lauf-Ordner (Pfad hat das Paket ausgegeben, liegt im
-temporären Verzeichnis der Sandbox, verschwindet mit der
-Session):
+temporären Verzeichnis des Systems; in Cowork verschwindet er
+mit der Session):
 
   SETUP.md            diese Datei
   kontext-vorlage.md  Vorlage für Schritt 6
@@ -53,12 +53,14 @@ Reihenfolge ab hier:
   6. KONTEXT.md erstellen
   7. Zwei Blöcke präsentieren — About Me in die Konto-
      Anweisungen, Projektanweisung in das Cowork-Projekt
+     (Claude Code: entfällt, siehe 7b)
   8. Self-Check
   9. Übergabe
 
 Die zwei Ebenen (Schritt 7): Das About Me gehört zur Person und
 steht in den Konto-Anweisungen. Die Projektanweisung gehört zum
-Projekt und sagt, dass dieser Ordner eine Werkbank ist.
+Projekt und sagt, dass dieser Ordner eine Werkbank ist. In
+Claude Code übernimmt das die `CLAUDE.md` der Werkbank.
 
 Sprache: Deutsch. Anrede an den Nutzer: Duzen, bis er in Schritt 5
 etwas anderes wählt. Wo auf ein Wort gewartet wird („fertig",
@@ -75,7 +77,7 @@ Die Werkbank ist ein Werkzeug, kein Gegenüber:
 - Fragen nur, wo diese Anleitung sie vorsieht, im Wortlaut.
 
 DATEIEN VOM NUTZER
-Cowork nimmt Dateien per Drag & Drop im Chat an. Dateien werden
+Dateien kommen per Drag & Drop in den Chat. Dateien werden
 immer so angefordert: „Zieh sie hier in den Chat." Nie: „Leg sie
 in den Ordner X."
 
@@ -99,7 +101,7 @@ was es über dich und dein Unternehmen schon gibt. Je mehr
 Material, desto genauer wird die Werkbank.
 
 **1. Dein Gedächtnis aus ChatGPT oder Claude.** Öffne im Browser
-einen neuen Chat in ChatGPT oder Claude — nicht hier in Cowork —
+einen neuen Chat in ChatGPT oder Claude — nicht in dieser Sitzung —
 und kopiere diesen Text hinein:"
 
 [PRÄSENTATIONS-START]
@@ -338,7 +340,10 @@ Sage: "Sobald das drin ist: 'weiter'." Warte.
 
 SCHRITT 7b — PROJEKTANWEISUNG IN DAS COWORK-PROJEKT
 
-Sage:
+Claude Code: Schritt entfällt, nichts sagen — die `CLAUDE.md` der
+Werkbank lädt die KONTEXT.md. Weiter mit Schritt 8.
+
+Cowork: Sage:
 
 "Zweiter Block: die Projektanweisung. Sie sagt, dass der
 verbundene Ordner eine Werkbank ist und die KONTEXT.md zuerst
@@ -398,7 +403,7 @@ Mit Tools prüfen, nicht aus dem Gedächtnis:
 6. Keine Datei aus dem Lauf-Ordner (SETUP.md, kladde/, lauf.md)
    liegt in der Werkbank.
 7. Der Nutzer hat bestätigt: About Me in den Konto-Anweisungen,
-   Projektanweisung im Cowork-Projekt.
+   Projektanweisung im Cowork-Projekt (entfällt in Claude Code).
 
 Ein Punkt offen → melden, was fehlt, mit konkreter Korrektur.
 Kein Übergabe-Satz, solange ein Punkt offen ist.
@@ -409,10 +414,16 @@ In `lauf.md`: Schritt 8, Ergebnis je Punkt.
 SCHRITT 9 — ÜBERGABE
 ================================================================
 
-Nur bei grünem Self-Check. Sage wörtlich:
+Nur bei grünem Self-Check. Sage wörtlich, in Cowork:
 
 "Deine Werkbank ist fertig. Schreib 'Hi' in eine neue
 Cowork-Session in diesem Projekt — der Sparringpartner zeigt,
+wie es weitergeht."
+
+In Claude Code:
+
+"Deine Werkbank ist fertig. Schreib 'Hi' in eine neue
+Claude-Code-Sitzung in diesem Ordner — der Sparringpartner zeigt,
 wie es weitergeht."
 
 Nicht mehr. Keine Erklär-Liste. Danach keine Rückfragen.

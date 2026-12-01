@@ -1,4 +1,4 @@
-<!-- HOLDERBAUM-WERKSTATT · format · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · format · v5.1 -->
 # Workflow-Format — Ausführen
 
 Die Grammatik, nach der ein Agent einen Workflow fährt. Ein Workflow ist eine Markdown-Datei, die

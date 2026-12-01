@@ -1,4 +1,4 @@
-<!-- HOLDERBAUM-WERKSTATT · sparringpartner-teilen · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · sparringpartner-teilen · v5.1 -->
 # Sparringpartner — Werkbänke teilen
 
 Teil des Sparringpartners, geladen aus [[Werkbank/Rollen/Sparringpartner/SYSTEM.md]], wenn eine geteilte Werkbank entsteht oder mehrere Werkbänke zusammenarbeiten.

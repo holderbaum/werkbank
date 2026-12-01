@@ -113,6 +113,11 @@ Wird angeglichen (nur, was abweicht):
 16. Zeile „Zeitzone" unter „Weitere": Zone aus dem Inhalt der
     Werkbank ableiten (Firmensitz, Adresse); nichts zu finden →
     `Europe/Berlin`. Nicht fragen.
+17. Zusatzrollen (z. B. Brückenbauer): Gilt auch im Modus ERGÄNZEN.
+    Hat das Paket eine Zusatzrolle aktualisiert, steht hier die
+    Anweisung dazu, sonst entfällt der Punkt:
+
+{ZUSATZ}
 
 Danach die KONTEXT.md erneut lesen: Ist jeder Inhalt des Nutzers
 aus `alt/` noch da? Fehlt etwas → wieder einfügen.
@@ -140,9 +145,9 @@ eigene Regel).
 Bericht an den Nutzer, drei bis fünf Zeilen, Alltagssprache, keine
 Dateinamen und Pfade:
 - Kam die Werkbank aus einer Version vor v5.0 (Befund: Installierte
-  Version): „Werkbank ist auf v5.0." und in einem Satz, was neu ist:
+  Version): „Werkbank ist auf v5.1." und in einem Satz, was neu ist:
   schlankere Rollen, Dateien per Drag & Drop in den Chat, Updates
-  künftig mit „Werkbank updaten". War sie schon auf v5.0:
+  künftig mit „Werkbank updaten". War sie schon auf v5.0 oder neuer:
   „Werkbank ist aktualisiert."
 - Hat Schritt C etwas verlangt und der Nutzer es bestätigt: in
   einem Satz, was es bringt (z. B. „Die Uhrzeit stimmt jetzt

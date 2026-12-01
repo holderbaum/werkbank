@@ -3,7 +3,7 @@ name: werkbank-update
 version: 5.0
 status: aktiv
 ---
-<!-- HOLDERBAUM-WERKSTATT · workflow-werkbank-update · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · workflow-werkbank-update · v5.1 -->
 
 # Werkbank-Update
 Bringt diese Werkbank auf die neueste Version des Pakets `holderbaum-werkbank`.

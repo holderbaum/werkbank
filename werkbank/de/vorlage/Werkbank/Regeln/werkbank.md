@@ -1,4 +1,4 @@
-<!-- HOLDERBAUM-WERKSTATT · werkbank-regel · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · werkbank-regel · v5.1 -->
 # Werkbank
 
 Meta-Regel der Starter-Werkbank. Zentrale Anlaufstelle für jede

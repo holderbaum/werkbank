@@ -1,4 +1,4 @@
-<!-- HOLDERBAUM-WERKSTATT · format-plan-modus · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · format-plan-modus · v5.1 -->
 # Workflow format — plan mode
 
 Read when a run starts in plan mode. Supplements [[Workbench/Workflows/FORMAT.md]].

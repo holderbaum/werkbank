@@ -1,4 +1,4 @@
-<!-- HOLDERBAUM-WERKSTATT · werkbank-regel · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · werkbank-regel · v5.1 -->
 # Workbench
 
 Meta-rule of the Starter Workbench. The central point of contact for every

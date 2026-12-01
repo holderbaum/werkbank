@@ -1,0 +1,33 @@
+{
+  "manifest_version": "0.3",
+  "name": "werkbank-CONNECTOR_NAME",
+  "display_name": "werkbank-CONNECTOR_NAME",
+  "version": "1.0.0",
+  "description": "DESCRIPTION",
+  "author": {
+    "name": "AUTHOR"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/dist/index.js"
+      ],
+      "env": {
+        "CONNECTOR_API_TOKEN": "${user_config.api_token}"
+      }
+    }
+  },
+  "user_config": {
+    "api_token": {
+      "type": "string",
+      "title": "API key",
+      "description": "The service's key. Claude Desktop stores it encrypted in the operating system's keychain.",
+      "required": true,
+      "sensitive": true
+    }
+  },
+  "license": "MIT"
+}

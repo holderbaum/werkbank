@@ -1,0 +1,22 @@
+{
+  "name": "@holderbaum-studios/KONNEKTOR_NAME-mcp",
+  "version": "1.0.0",
+  "description": "MCP-Konnektor fuer KONNEKTOR_NAME",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "KONNEKTOR_NAME-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "node --experimental-strip-types --watch src/index.ts",
+    "bundle": "../bin/build-bundle.sh"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "^2.1.2",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.5.0"
+  }
+}

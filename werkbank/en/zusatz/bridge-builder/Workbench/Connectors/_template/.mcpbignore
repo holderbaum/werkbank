@@ -1,0 +1,20 @@
+# 0 runtime dependencies: the server runs on Node built-ins alone.
+# node_modules only holds dev tooling (typescript, @types) and stays out.
+#
+# The delivery path is the build script (node ../bin/build-bundle.js): it builds in a
+# temp copy from a clean staging area (dist + package.json + manifest, no node_modules).
+# This file is the safeguard in case someone calls `mcpb pack` directly.
+
+node_modules/
+src/
+tsconfig.json
+*.ts
+*.d.ts
+*.d.ts.map
+*.js.map
+.git/
+.DS_Store
+package-lock.json
+deliveries.log
+CONTEXT.md
+*.mcpb

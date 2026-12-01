@@ -1,4 +1,4 @@
-<!-- HOLDERBAUM-WERKSTATT · sparringpartner-rollen · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · sparringpartner-rollen · v5.1 -->
 # Sparringpartner — Rollen bauen
 
 Teil des Sparringpartners, geladen aus [[Werkbank/Rollen/Sparringpartner/SYSTEM.md]], wenn eine Rolle gebaut wird oder Markenwerte gebraucht werden.

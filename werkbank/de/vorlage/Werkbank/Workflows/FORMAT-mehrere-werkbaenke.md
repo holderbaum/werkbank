@@ -1,4 +1,4 @@
-<!-- HOLDERBAUM-WERKSTATT · format-mehrere · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · format-mehrere · v5.1 -->
 # Workflow-Format — mehrere Werkbänke
 
 Gelesen nur, wenn beim Laufstart mehr als eine Werkbank verbunden ist. Ergänzt

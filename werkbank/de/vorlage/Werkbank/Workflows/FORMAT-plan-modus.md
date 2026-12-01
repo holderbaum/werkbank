@@ -1,4 +1,4 @@
-<!-- HOLDERBAUM-WERKSTATT · format-plan-modus · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · format-plan-modus · v5.1 -->
 # Workflow-Format — Plan-Modus
 
 Gelesen, wenn ein Lauf im Plan-Modus startet. Ergänzt [[Werkbank/Workflows/FORMAT.md]].

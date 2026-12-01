@@ -1,0 +1,580 @@
+#!/usr/bin/env bash
+#
+# Bridge Builder — toolchain installer (auto-generated from pack-install.sh).
+#
+# Do NOT edit by hand. Source is the canonical _vorlage in the vault.
+# On changes, re-run the packer.
+#
+# This script sets up the Bridge Builder role's build kit:
+#   Workbench/Connectors/bin/build-bundle.sh
+#   Workbench/Connectors/_vorlage/   (template for new connectors)
+#
+# It fetches nothing and needs no network — all files are embedded here.
+#
+# USAGE: from the Workbench root (where CONTEXT.md lives):
+#   bash install.sh
+# or with an explicit target:
+#   bash install.sh /path/to/workbench-root
+
+set -euo pipefail
+
+ROOT="${1:-$PWD}"
+
+if [ ! -f "$ROOT/CONTEXT.md" ] && [ ! -d "$ROOT/Workbench" ]; then
+  echo "✗ This does not look like the Workbench root: $ROOT"
+  echo "  Please run from the directory that holds CONTEXT.md,"
+  echo "  or pass the path as the first argument."
+  exit 1
+fi
+
+DEST="$ROOT/Workbench/Connectors"
+echo "→ Installing build kit into: $DEST"
+
+mkdir -p "$DEST/bin"
+cat > "$DEST/bin/build-bundle.sh" <<'__HB_TOOLCHAIN_EOF__'
+#!/usr/bin/env bash
+#
+# Zentrales Build-Skript für Werkbank-MCP-Konnektoren.
+#
+# Aufruf AUS einem Konnektor-Verzeichnis:
+#   ../bin/build-bundle.sh            # Patch-Bump (Default), z.B. 1.0.1 → 1.0.2
+#   ../bin/build-bundle.sh minor      # 1.0.2 → 1.1.0
+#   ../bin/build-bundle.sh major      # 1.1.0 → 2.0.0
+#   ../bin/build-bundle.sh 3.0.0      # expliziter Wert
+#
+# Garantiert die Dinge, die sonst immer vergessen werden und Konnektoren
+# zerschießen:
+#   1. 0 Runtime-Dependencies (Regel). Konnektoren laufen mit Node-Builtins
+#      + eigenem MCP-Core (src/mcp.ts). Der Guard bricht ab, wenn package.json
+#      Runtime-Deps deklariert — echte Ausnahme nur mit "allowRuntimeDeps": true.
+#      Damit ist der frühere Top-Bug ("SDK/node_modules fehlt im Bundle →
+#      Server stirbt nach initialize") strukturell unmöglich: es gibt nichts,
+#      das fehlen könnte.
+#   2. Die Version wird in manifest.json UND package.json (und im hardcodeten
+#      serverInfo in src/index.ts, falls vorhanden) gebumpt. Claude Desktop
+#      erkennt Updates nur an der Versionsnummer.
+#   3. Smoke-Test: Bundle wird frisch entpackt gestartet — fällt der Build
+#      durch, gibt es kein kaputtes .mcpb.
+#
+set -euo pipefail
+
+BUMP="${1:-patch}"
+CONN="$PWD"
+
+[ -f "$CONN/manifest.json" ] || { echo "✗ Kein manifest.json im aktuellen Verzeichnis. Aus dem Konnektor-Ordner aufrufen."; exit 1; }
+[ -f "$CONN/package.json" ]  || { echo "✗ Kein package.json im aktuellen Verzeichnis."; exit 1; }
+
+NAME="$(node -p "require('$CONN/manifest.json').name")"
+OLD="$(node -p "require('$CONN/package.json').version")"
+
+# --- 0. 0-Dependency-Guard (Regel: 0 Runtime-Deps) ---
+DEPCOUNT="$(node -p "Object.keys(require('$CONN/package.json').dependencies || {}).length")"
+ALLOW="$(node -p "require('$CONN/package.json').allowRuntimeDeps === true")"
+if [ "$DEPCOUNT" != "0" ] && [ "$ALLOW" != "true" ]; then
+  echo "✗ FEHLER: $DEPCOUNT Runtime-Dependency(s) in package.json — Regel ist 0."
+  echo "  Konnektoren laufen mit Node-Builtins (fetch, node:crypto, ...) + src/mcp.ts."
+  echo "  Echte Ausnahme? \"allowRuntimeDeps\": true in package.json setzen UND in"
+  echo "  der KONTEXT.md begründen. Sonst: Dependency raus."
+  exit 1
+fi
+
+# --- 1. Neue Version berechnen ---
+NEW="$(node -e '
+const [old, bump] = process.argv.slice(1);
+if (/^\d+\.\d+\.\d+$/.test(bump)) { process.stdout.write(bump); process.exit(0); }
+let [a, b, c] = old.split(".").map(Number);
+if (bump === "major") { a++; b = 0; c = 0; }
+else if (bump === "minor") { b++; c = 0; }
+else if (bump === "patch") { c++; }
+else { console.error("Ungültiger Bump: " + bump); process.exit(1); }
+process.stdout.write(`${a}.${b}.${c}`);
+' "$OLD" "$BUMP")"
+
+# manifest.json + package.json bumpen
+node -e '
+const fs = require("fs");
+const [dir, version] = process.argv.slice(1);
+for (const f of ["manifest.json", "package.json"]) {
+  const p = `${dir}/${f}`;
+  const j = JSON.parse(fs.readFileSync(p, "utf8"));
+  j.version = version;
+  fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
+}
+' "$CONN" "$NEW"
+
+# serverInfo im Source synchron halten (falls hardcoded statt aus package.json gelesen)
+if [ -f "$CONN/src/index.ts" ]; then
+  node -e '
+  const fs = require("fs");
+  const [file, oldV, newV] = process.argv.slice(1);
+  let s = fs.readFileSync(file, "utf8");
+  const re = new RegExp("version:\\s*\"" + oldV.replace(/\./g, "\\.") + "\"", "g");
+  fs.writeFileSync(file, s.replace(re, `version: "${newV}"`));
+  ' "$CONN/src/index.ts" "$OLD" "$NEW"
+fi
+
+echo "→ Version: $OLD → $NEW"
+
+# --- Auslieferungs-Schutz: vergebene Versionen nie doppelt rausgeben ---
+# Fängt den Fall, dass ein früherer Build installiert wurde, ohne dass der
+# Versions-Bump in die Werkbank zurückgeschrieben wurde (Vorfall 10.06.2026,
+# lexoffice 0.3.0). Override für bewusste Rebuilds: FORCE=1 npm run bundle
+LOG="$CONN/auslieferungen.log"
+if [ "${FORCE:-0}" != "1" ]; then
+  if [ -f "$CONN/$NAME-v$NEW.mcpb" ] || { [ -f "$LOG" ] && grep -qE "v${NEW//./\\.}( |$)" "$LOG"; }; then
+    echo "✗ FEHLER: v$NEW wurde bereits gebaut/ausgeliefert (Bundle vorhanden oder in auslieferungen.log)."
+    echo "  Höher bumpen — und klären, welcher Build nicht in die Werkbank zurückgeschrieben wurde."
+    exit 1
+  fi
+fi
+
+# --- 2. TypeScript bauen ---
+echo "→ tsc build"
+( cd "$CONN" && npm run build >/dev/null )
+
+# --- 3. Sauberes Staging (dist + package.json + manifest, kein node_modules) ---
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+cp -R "$CONN/dist" "$STAGE/dist"
+cp "$CONN/manifest.json" "$STAGE/"
+[ -f "$CONN/KONTEXT.md" ] && cp "$CONN/KONTEXT.md" "$STAGE/"
+[ -f "$CONN/icon.png" ]   && cp "$CONN/icon.png" "$STAGE/"
+
+# Minimale package.json — nur Laufzeit-relevante Felder, keine devDependencies
+node -e '
+const p = require(process.argv[1] + "/package.json");
+const out = { name: p.name, version: p.version, description: p.description, type: p.type, main: p.main, bin: p.bin, dependencies: p.dependencies || {} };
+require("fs").writeFileSync(process.argv[2] + "/package.json", JSON.stringify(out, null, 2));
+' "$CONN" "$STAGE"
+
+printf "%s\n" "*.ts" "*.map" ".DS_Store" ".git/" > "$STAGE/.mcpbignore"
+
+# Nur falls (per Ausnahme) Runtime-Deps deklariert sind, werden sie ins
+# Staging installiert. Im Normalfall (0 Deps) passiert hier nichts.
+if [ "$DEPCOUNT" != "0" ]; then
+  echo "→ Runtime-Dependencies installieren (Ausnahme: allowRuntimeDeps)"
+  ( cd "$STAGE" && npm install --omit=dev --no-audit --no-fund >/dev/null )
+fi
+
+# --- 4. Pack: versioniert + stabiler Name ---
+OUT="$CONN/$NAME-v$NEW.mcpb"
+echo "→ pack"
+( cd "$STAGE" && npx --yes @anthropic-ai/mcpb@2.1.2 pack . "$OUT" >/dev/null )
+cp "$OUT" "$CONN/$NAME.mcpb"
+
+# --- 5. Smoke-Test: frisch entpackt starten ---
+VRF="$STAGE/vrf"
+mkdir "$VRF"
+( cd "$VRF" && unzip -q "$OUT" )
+if [ "$DEPCOUNT" != "0" ]; then
+  [ -d "$VRF/node_modules" ] || { echo "✗ FEHLER: Runtime-Deps deklariert, aber node_modules fehlt im Bundle."; exit 1; }
+fi
+RESP="$(printf '%s\n' '{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"build","version":"0.0.0"}}}' | ( cd "$VRF" && node dist/index.js ) 2>&1 | head -1)"
+echo "$RESP" | grep -q '"result"' || { echo "✗ FEHLER: Server antwortet nicht auf initialize:"; echo "  $RESP"; exit 1; }
+
+printf '%s v%s\n' "$(date '+%Y-%m-%d %H:%M')" "$NEW" >> "$LOG"
+
+if [ "$DEPCOUNT" = "0" ]; then DEPNOTE="0 Runtime-Deps"; else DEPNOTE="$DEPCOUNT Runtime-Dep(s) (Ausnahme)"; fi
+
+echo ""
+echo "✓ $NAME v$NEW gebaut, $DEPNOTE, initialize ok."
+echo "  Bundle:  $OUT"
+echo "  Stabil:  $CONN/$NAME.mcpb"
+echo "  Log:     $LOG"
+echo "  → PFLICHT: Register aktualisieren (Werkbank/Rollen/Brueckenbauer/anbindungen.md, Version $NEW)"
+__HB_TOOLCHAIN_EOF__
+
+mkdir -p "$DEST/_vorlage"
+cat > "$DEST/_vorlage/package.json" <<'__HB_TOOLCHAIN_EOF__'
+{
+  "name": "@holderbaum-studios/KONNEKTOR_NAME-mcp",
+  "version": "1.0.0",
+  "description": "MCP-Konnektor fuer KONNEKTOR_NAME",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "KONNEKTOR_NAME-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "node --experimental-strip-types --watch src/index.ts",
+    "bundle": "../bin/build-bundle.sh"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "^2.1.2",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.5.0"
+  }
+}
+__HB_TOOLCHAIN_EOF__
+
+mkdir -p "$DEST/_vorlage"
+cat > "$DEST/_vorlage/tsconfig.json" <<'__HB_TOOLCHAIN_EOF__'
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "Node16",
+    "moduleResolution": "Node16",
+    "outDir": "dist",
+    "rootDir": "src",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "declaration": false,
+    "sourceMap": false
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist"]
+}
+__HB_TOOLCHAIN_EOF__
+
+mkdir -p "$DEST/_vorlage"
+cat > "$DEST/_vorlage/manifest.json" <<'__HB_TOOLCHAIN_EOF__'
+{
+  "manifest_version": "0.3",
+  "name": "werkbank-KONNEKTOR_NAME",
+  "version": "1.0.0",
+  "description": "BESCHREIBUNG",
+  "author": {
+    "name": "Holderbaum Studios"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/dist/index.js"],
+      "env": {
+        "KONNEKTOR_API_TOKEN": "${user_config.api_token}"
+      }
+    }
+  },
+  "user_config": {
+    "api_token": {
+      "type": "string",
+      "title": "API Token",
+      "description": "API-Token des Dienstes. Wird von Claude Desktop verschluesselt im OS-Keychain gespeichert.",
+      "required": true,
+      "sensitive": true
+    }
+  },
+  "license": "MIT"
+}
+__HB_TOOLCHAIN_EOF__
+
+mkdir -p "$DEST/_vorlage"
+cat > "$DEST/_vorlage/.mcpbignore" <<'__HB_TOOLCHAIN_EOF__'
+# 0 Runtime-Dependencies: der Server läuft allein mit Node-Builtins.
+# node_modules enthält NUR Dev-Werkzeug (typescript, mcpb, @types) und wird
+# komplett ausgeschlossen. Es gibt nichts Ausführbares darin, das mit muss.
+#
+# Auslieferungsweg ist ohnehin `npm run bundle` (bin/build-bundle.sh): baut
+# aus sauberem Staging (dist + package.json + manifest, kein node_modules).
+# Diese Datei ist die Absicherung, falls jemand direkt `mcpb pack` aufruft.
+
+node_modules/
+src/
+tsconfig.json
+*.ts
+*.d.ts
+*.d.ts.map
+*.js.map
+.git/
+.DS_Store
+package-lock.json
+*.mcpb
+__HB_TOOLCHAIN_EOF__
+
+mkdir -p "$DEST/_vorlage"
+cat > "$DEST/_vorlage/KONTEXT.md" <<'__HB_TOOLCHAIN_EOF__'
+# Konnektor: [Name]
+
+## Use Cases
+
+- [UC-1] Als User will ich..., damit...
+
+## Tools
+
+| Tool | Use Case | Beschreibung | Lesen/Schreiben |
+|------|----------|--------------|-----------------|
+| `tool-name` | UC-1 | Was das Tool tut | Lesen |
+
+## API-Referenz
+
+- **Basis-URL:** https://api.example.com/v1
+- **Auth:** Bearer Token | API Key | Session Cookie
+- **Secret:** Wird als `user_config`-Feld in manifest.json deklariert (`"sensitive": true`) und von Claude Desktop im OS-Keychain verschluesselt. Zur Laufzeit kommt es als env-Variable an (siehe `src/config.ts`). KEIN 1Password, KEIN Klartext auf der Platte.
+- **Rate Limit:** [Angabe]
+- **Dokumentation:** [Link]
+
+## Bauen & Ausliefern
+
+```
+npm install              # einmalig, nur Dev-Werkzeug (kein Runtime-Paket)
+npm run bundle           # baut + bumpt Version + packt .mcpb (Patch-Bump)
+npm run bundle minor     # Minor-Bump bei neuem Tool/Feature
+```
+
+`npm run bundle` ruft `../bin/build-bundle.sh` auf. Das Skript erzwingt:
+**0 Runtime-Dependencies** (Guard bricht ab, wenn `dependencies` nicht leer ist),
+Version-Bump in manifest.json + package.json, sauberes Staging (dist +
+package.json + manifest, kein node_modules) und einen Smoke-Test des fertigen
+Bundles (`initialize` muss antworten). Danach `<name>-v<version>.mcpb` per
+`present_files` an Jakob ausgeben (klickbar).
+
+**Null Dependencies:** Der MCP-Server steckt in `src/mcp.ts` (eigener
+JSON-RPC-stdio-Core, kein `@modelcontextprotocol/sdk`). Neue Konnektoren
+kommen mit Node-Builtins aus (`fetch` für HTTP, `node:crypto` etc.). Echte
+Ausnahme (z.B. harter DB-Treiber): `"allowRuntimeDeps": true` in package.json
+setzen UND hier begründen — sonst verweigert das Build-Skript den Bau.
+
+## Stand
+
+- **Erstellt:** YYYY-MM-DD
+- **Letzte Aenderung:** YYYY-MM-DD
+- **Status:** aktiv
+
+## Checkliste
+
+- [ ] Jedes Tool ist durch einen benannten Use Case begruendet
+- [ ] KONTEXT.md ist aktuell und vollstaendig
+- [ ] manifest.json: alle Config-Felder mit korrekten Beschreibungen, Secrets als `"sensitive": true`
+- [ ] Secret wird in `src/config.ts` aus env gelesen, Fehlerfall "Token nicht konfiguriert" gibt verstaendliche Meldung
+- [ ] Tool-Beschreibungen klar genug fuer Claude
+- [ ] Dateien unter 200 Zeilen
+- [ ] TypeScript strict, keine Any-Types
+- [ ] 0 Runtime-Dependencies (`dependencies` in package.json ist leer)
+- [ ] `npm run bundle` laeuft durch (inkl. Smoke-Test) und Version wurde gebumpt
+- [ ] `.mcpb` per `present_files` klickbar ausgegeben
+__HB_TOOLCHAIN_EOF__
+
+mkdir -p "$DEST/_vorlage/src"
+cat > "$DEST/_vorlage/src/config.ts" <<'__HB_TOOLCHAIN_EOF__'
+/**
+ * Konfiguration aus Umgebungsvariablen.
+ *
+ * Claude Desktop befüllt diese Variablen aus dem `user_config`-Block der
+ * manifest.json. Felder mit "sensitive": true werden dabei verschlüsselt
+ * im OS-Keychain abgelegt — kein Klartext-Secret auf der Festplatte, kein
+ * 1Password, kein Terminal. Der Konnektor sieht zur Laufzeit nur die
+ * fertig aufgelöste env-Variable.
+ */
+
+export interface Config {
+  apiToken: string;
+}
+
+export function loadConfig(): Config {
+  return {
+    apiToken: process.env.KONNEKTOR_API_TOKEN ?? "",
+  };
+}
+
+/** Wirft eine verständliche Fehlermeldung, wenn das Token fehlt. */
+export function requireToken(token: string): void {
+  if (!token) {
+    throw new Error(
+      "API-Token nicht konfiguriert. In Claude Desktop unter " +
+        "Einstellungen → Connectors das Token hinterlegen und Claude Desktop neu starten."
+    );
+  }
+}
+__HB_TOOLCHAIN_EOF__
+
+mkdir -p "$DEST/_vorlage/src"
+cat > "$DEST/_vorlage/src/mcp.ts" <<'__HB_TOOLCHAIN_EOF__'
+// Zero-Dependency MCP-Server über stdio.
+//
+// WARUM: MCP über stdio ist newline-delimited JSON-RPC 2.0 — mehr nicht.
+// Dieser Core ersetzt @modelcontextprotocol/sdk vollständig. Ergebnis: der
+// Konnektor hat null Runtime-Dependencies und läuft allein mit Node-Builtins.
+// Nebeneffekt: der häufigste Konnektor-Bug ("SDK fehlt im Bundle → Server
+// stirbt nach initialize") kann nicht mehr existieren, weil es kein SDK gibt.
+
+import { createInterface } from "node:readline";
+
+export interface ToolContent {
+  type: "text";
+  text: string;
+}
+
+export interface ToolResult {
+  content: ToolContent[];
+  isError?: boolean;
+}
+
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+}
+
+export interface Tool {
+  definition: ToolDefinition;
+  execute: (args: Record<string, unknown>) => Promise<ToolResult> | ToolResult;
+}
+
+export interface ServeOptions {
+  name: string;
+  version: string;
+  tools: Tool[];
+  /** Läuft vor jedem Tool-Aufruf. Wirft z.B., wenn der Schlüssel fehlt. */
+  beforeCall?: () => void;
+}
+
+interface RpcMessage {
+  jsonrpc: "2.0";
+  id?: string | number | null;
+  method?: string;
+  params?: Record<string, unknown>;
+}
+
+// Fallback, falls der Client keine Protokoll-Version schickt. Sonst wird die
+// vom Client verlangte Version gespiegelt (die verhandeln wir mit).
+const PROTOCOL_VERSION = "2025-06-18";
+
+export function serve(options: ServeOptions): void {
+  const byName = new Map(options.tools.map((t) => [t.definition.name, t]));
+
+  const rl = createInterface({ input: process.stdin });
+  rl.on("line", (line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    let msg: RpcMessage;
+    try {
+      msg = JSON.parse(trimmed) as RpcMessage;
+    } catch {
+      return; // Kaputte Zeile ignorieren, nie das Protokoll abbrechen.
+    }
+    void handle(msg);
+  });
+
+  async function handle(msg: RpcMessage): Promise<void> {
+    const { id, method } = msg;
+    const isNotification = id === undefined; // Notifications werden nie beantwortet.
+
+    try {
+      switch (method) {
+        case "initialize":
+          reply(id, {
+            protocolVersion:
+              (msg.params?.protocolVersion as string) ?? PROTOCOL_VERSION,
+            capabilities: { tools: {} },
+            serverInfo: { name: options.name, version: options.version },
+          });
+          return;
+        case "notifications/initialized":
+          return;
+        case "ping":
+          reply(id, {});
+          return;
+        case "tools/list":
+          reply(id, { tools: options.tools.map((t) => t.definition) });
+          return;
+        case "tools/call":
+          reply(id, await callTool(msg.params ?? {}));
+          return;
+        default:
+          if (!isNotification) {
+            replyError(id, -32601, `Unbekannte Methode: ${method}`);
+          }
+          return;
+      }
+    } catch (error) {
+      if (!isNotification) {
+        replyError(id, -32603, error instanceof Error ? error.message : String(error));
+      }
+    }
+  }
+
+  async function callTool(params: Record<string, unknown>): Promise<ToolResult> {
+    const name = params.name as string;
+    const args = (params.arguments as Record<string, unknown>) ?? {};
+    const tool = byName.get(name);
+    if (!tool) {
+      return {
+        content: [{ type: "text", text: `Unbekanntes Tool: ${name}` }],
+        isError: true,
+      };
+    }
+    try {
+      options.beforeCall?.();
+      return await tool.execute(args);
+    } catch (error) {
+      const text = error instanceof Error ? error.message : String(error);
+      return { content: [{ type: "text", text: `Fehler: ${text}` }], isError: true };
+    }
+  }
+}
+
+function reply(id: RpcMessage["id"], result: unknown): void {
+  send({ jsonrpc: "2.0", id: id ?? null, result });
+}
+
+function replyError(id: RpcMessage["id"], code: number, message: string): void {
+  send({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
+}
+
+function send(msg: unknown): void {
+  // stdout ist der Protokollkanal — hier NIE console.log verwenden. Logs
+  // gehören nach stderr (console.error), sonst ist der JSON-Stream korrupt.
+  process.stdout.write(JSON.stringify(msg) + "\n");
+}
+__HB_TOOLCHAIN_EOF__
+
+mkdir -p "$DEST/_vorlage/src"
+cat > "$DEST/_vorlage/src/index.ts" <<'__HB_TOOLCHAIN_EOF__'
+#!/usr/bin/env node
+
+import { readFileSync } from "node:fs";
+
+import { serve, type Tool } from "./mcp.js";
+import { loadConfig, requireToken } from "./config.js";
+
+// Version aus package.json — single source of truth, driftet nicht von der
+// manifest-Version. package.json wird mit ins Bundle gepackt.
+const pkg = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf8")
+) as { version: string };
+
+const config = loadConfig();
+
+// Pro Tool ein File in ./tools/ und hier registrieren:
+//   import { beispielTool } from "./tools/beispiel.js";
+const tools: Tool[] = [
+  // beispielTool,
+];
+
+serve({
+  name: "werkbank-KONNEKTOR_NAME",
+  version: pkg.version,
+  tools,
+  // Läuft vor jedem Tool-Aufruf — blockt mit klarer Meldung, wenn der
+  // Schlüssel fehlt. Braucht der Konnektor kein Secret: Zeile entfernen.
+  beforeCall: () => requireToken(config.apiToken),
+});
+__HB_TOOLCHAIN_EOF__
+
+mkdir -p "$DEST/_vorlage/src/tools"
+cat > "$DEST/_vorlage/src/tools/.gitkeep" <<'__HB_TOOLCHAIN_EOF__'
+__HB_TOOLCHAIN_EOF__
+
+# make build-bundle.sh executable
+chmod +x "$DEST/bin/build-bundle.sh"
+
+# --- verification ---
+fail=0
+[ -x "$DEST/bin/build-bundle.sh" ]   || { echo "✗ build-bundle.sh missing or not executable"; fail=1; }
+[ -f "$DEST/_vorlage/manifest.json" ]|| { echo "✗ _vorlage/manifest.json missing"; fail=1; }
+[ -f "$DEST/_vorlage/package.json" ] || { echo "✗ _vorlage/package.json missing"; fail=1; }
+[ -f "$DEST/_vorlage/src/mcp.ts" ]   || { echo "✗ _vorlage/src/mcp.ts missing"; fail=1; }
+[ -d "$DEST/_vorlage/src/tools" ]    || { echo "✗ _vorlage/src/tools/ missing"; fail=1; }
+[ "$fail" -eq 0 ] || { echo "✗ Installation incomplete."; exit 1; }
+
+echo "✓ Build kit installed:"
+echo "  $DEST/bin/build-bundle.sh"
+echo "  $DEST/_vorlage/"
+# ===== HOLDERBAUM WERKSTATT · FILE FULLY LOADED =====

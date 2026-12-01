@@ -58,6 +58,13 @@ for (const name of fs.readdirSync(REF).sort()) {
   const s = sprache === 'en'
     ? { k: 'CONTEXT.md', prot: 'Workbench/logs', upd: 'workbench-update', wf: 'Workbench/Workflows', proj: 'Projects/ServiceCases/CONTEXT.md', regel: 'Workbench/Rules/customer-texts.md', rolle: 'Workbench/Roles/Sales/SYSTEM.md', ablauf: 'Workbench/Workflows/weekly-report.md' }
     : { k: 'KONTEXT.md', prot: 'Werkbank/protokolle', upd: 'werkbank-update', wf: 'Werkbank/Workflows', proj: 'Projekte/Servicefaelle/KONTEXT.md', regel: 'Werkbank/Regeln/kundentexte.md', rolle: 'Werkbank/Rollen/Vertrieb/SYSTEM.md', ablauf: 'Werkbank/Workflows/wochenbericht.md' };
+  // Zusatzrolle: ohne Rollen-Ordner wird nichts angelegt und nichts erwähnt (Punkt 2, E7)
+  if (!fs.existsSync(path.join(REF, name, 'Werkbank/Rollen/Brueckenbauer'))) {
+    for (const d of ['Werkbank/Rollen/Brueckenbauer', 'Werkbank/Konnektoren', 'Workbench/Roles/BridgeBuilder', 'Workbench/Connectors']) {
+      assert.ok(!fs.existsSync(path.join(tmp, d)), t(d + ' angelegt'));
+    }
+    assert.doesNotMatch(u.stdout, /Brückenbauer|Bridge Builder/, t('Zusatzrolle erwähnt'));
+  }
   if (name === 'en-v3.0') { // deutsche Struktur, deutscher Nutzerbestand → englische Struktur
     Object.assign(s, { proj: 'Projects/Servicefaelle/CONTEXT.md', regel: 'Workbench/Rules/kundentexte.md', rolle: 'Workbench/Roles/Vertrieb/SYSTEM.md', ablauf: 'Workbench/Workflows/wochenbericht.md' });
   }
@@ -86,6 +93,8 @@ for (const name of fs.readdirSync(REF).sort()) {
   assert.match(anleitung, /PROJEKTANWEISUNG\. |PROJECT INSTRUCTIONS\. /, t('Projektanweisung fehlt'));
   assert.match(anleitung, /TZ=<(Zeitzone aus der KONTEXT\.md|time zone from CONTEXT\.md)>/, t('Projektanweisung ohne TZ'));
   assert.ok(alle(path.join(lauf, 'alt')).length >= 2, t('Sicherung fehlt'));
+  assert.match(anleitung, /^17\. /m, t('Punkt 17 fehlt'));
+  if (!fs.existsSync(path.join(REF, name, 'Werkbank/Rollen/Brueckenbauer'))) assert.match(anleitung, /Keine Zusatzrolle aktualisiert|No additional role updated/, t('Punkt 17'));
   assert.ok(fs.existsSync(path.join(lauf, sprache === 'en' ? 'context-template.md' : 'kontext-vorlage.md')));
   if (version === 'gewachsen') {
     assert.match(anleitung, /MODUS: ERGÄNZEN/, t('Modus'));
@@ -256,10 +265,10 @@ for (const name of fs.readdirSync(REF).sort()) {
   kopie(path.join(REF, 'de-v4.0'), path.join(sb, 'mnt', 'Meine Werkbank'));
   const eine = run(['update', '--pruefen'], sb);
   assert.strictEqual(eine.status, 0, 'Suche: ' + eine.stderr);
-  assert.match(eine.stdout, /Werkbank: .*mnt\/Meine Werkbank/, 'Suche: Pfad nicht genannt');
+  assert.match(eine.stdout, /Werkbank \/ workbench: .*mnt[\\/]Meine Werkbank/, 'Suche: Pfad nicht genannt');
   assert.match(eine.stdout, /Installierte Version: v4\.0 /, 'Suche: ' + eine.stdout);
   const pr = run(['pruefen'], sb);
-  assert.match(pr.stdout, /Werkbank: .*mnt\/Meine Werkbank/, 'Suche (pruefen): ' + pr.stdout + pr.stderr);
+  assert.match(pr.stdout, /Werkbank \/ workbench: .*mnt[\\/]Meine Werkbank/, 'Suche (pruefen): ' + pr.stdout + pr.stderr);
   kopie(path.join(REF, 'en-v4.0'), path.join(sb, 'mnt', 'Company'));
   const zwei = run(['update'], sb);
   assert.strictEqual(zwei.status, 1, 'Suche: zwei Werkbänke müssen abbrechen');
@@ -275,4 +284,275 @@ for (const name of fs.readdirSync(REF).sort()) {
   assert.match(keine.stderr, /Keine Werkbank gefunden/);
 }
 
-console.log('update: ok (' + n + ' Referenz-Werkbänke, Werkbank-Suche)');
+// ---------------------------------------------------------------- Zusatzrolle Brückenbauer
+
+const BB = 'de-v5.0-brueckenbauer-v1.4';
+const INHALT = path.join(__dirname, '..', 'werkbank');
+const QBB = path.join(__dirname, 'referenz', 'quellen', 'brueckenbauer-v1.x');
+const lies = (p) => fs.readFileSync(p, 'utf8');
+const ROLLE = 'Werkbank/Rollen/Brueckenbauer';
+const PQ = path.join(INHALT, 'de', 'zusatz', 'brueckenbauer');
+const laufVon = (tmp, prot = 'Werkbank/protokolle') => path.join(tmp, prot, fs.readdirSync(path.join(tmp, prot)).filter((x) => x.includes('-update-')).sort().pop());
+const stand = (dir, praefix) => Object.fromEntries(alle(dir).filter((r) => r.startsWith(praefix)).map((r) => [r, fs.readFileSync(path.join(dir, r))]));
+// Bauwerkzeuge einer v1.x-Installation aus install.txt (Heredocs) in eine Werkbank schreiben.
+function v1Installieren(ziel, quelle, konn) {
+  const text = lies(path.join(quelle, 'install.txt')).replace(/\r\n/g, '\n');
+  for (const m of text.matchAll(/^cat > "\$DEST\/([^"]+)" <<'(\w+)'\n([\s\S]*?)^\2$/gm)) {
+    fs.mkdirSync(path.dirname(path.join(ziel, konn, m[1])), { recursive: true });
+    fs.writeFileSync(path.join(ziel, konn, m[1]), m[3]);
+  }
+}
+
+// v1.4 → v5.1: Rolle ersetzt, Register, Konnektor, Log, Deliverable, build-bundle.sh unverändert
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-bb-'));
+  kopie(path.join(REF, BB), tmp);
+  fs.mkdirSync(path.join(tmp, '.git'));
+  fs.writeFileSync(path.join(tmp, '.git', 'HEAD'), 'ref: refs/heads/main\n');
+  const vorher = stand(tmp, '');
+  const p = run(['update', '--pruefen'], tmp);
+  assert.match(p.stdout, /Brückenbauer: v1\.4 → v5\.1/, 'BB: Befund ' + p.stdout);
+  const u = run(['update'], tmp);
+  assert.strictEqual(u.status, 0, 'BB: ' + u.stderr);
+  assert.match(u.stdout, /Brückenbauer: v1\.4 → v5\.1/, 'BB: Bericht ' + u.stdout);
+  for (const rel of alle(PQ).filter((r) => r !== ROLLE + '/anbindungen.md')) {
+    assert.strictEqual(lies(path.join(tmp, rel)), lies(path.join(PQ, rel)), 'BB: nicht ersetzt: ' + rel);
+  }
+  for (const rel of Object.keys(vorher).filter((r) => r === ROLLE + '/anbindungen.md' || r.startsWith('Werkbank/Konnektoren/werkbank-test/') ||
+    r.startsWith('Werkbank/Konnektoren/Deliverables/') || r === 'Werkbank/Konnektoren/bin/build-bundle.sh' || r.startsWith('.git/'))) {
+    assert.ok(fs.readFileSync(path.join(tmp, rel)).equals(vorher[rel]), 'BB: verändert: ' + rel);
+  }
+  const lauf = laufVon(tmp);
+  const vorherTxt = lies(path.join(lauf, 'vorher.txt'));
+  assert.doesNotMatch(vorherTxt, /node_modules|^\.git\//m, 'BB: node_modules/.git in vorher.txt');
+  assert.ok(!alle(path.join(lauf, 'alt')).some((r) => r.includes('node_modules')), 'BB: node_modules gesichert');
+  assert.ok(fs.existsSync(path.join(lauf, 'alt', ROLLE, 'SYSTEM.md')), 'BB: Rolle nicht gesichert');
+  assert.ok(!fs.existsSync(path.join(lauf, 'alt', ROLLE, 'anbindungen.md')), 'BB: Register als Werkzeug gesichert');
+  assert.match(lies(path.join(lauf, 'neu.txt')), /Werkbank\/Konnektoren\/bin\/build-bundle\.js/, 'BB: neu.txt');
+  const anl = lies(path.join(lauf, 'UPDATE.md'));
+  assert.match(anl, /17\. [\s\S]*Brückenbauer:\n\n[\s\S]*das der Brückenbauer \(v1\) nicht baut/, 'BB: Punkt 17 ohne Abschnitt aus brueckenbauer.md');
+  assert.match(anl, /Original/, 'BB: Originale nicht erkannt');
+  assert.ok(!fs.existsSync(path.join(lauf, 'eigene-zeilen')), 'BB: v1.4 als eigene Zeilen gemeldet');
+  // Rückgängig: v1.4 zurück, build-bundle.js weg, Rest unverändert
+  const r = run(['update', '--rueckgaengig'], tmp);
+  assert.strictEqual(r.status, 0, r.stderr);
+  for (const [rel, inhalt] of Object.entries(vorher)) assert.ok(fs.readFileSync(path.join(tmp, rel)).equals(inhalt), 'BB rückgängig: ' + rel);
+  assert.ok(!fs.existsSync(path.join(tmp, 'Werkbank/Konnektoren/bin/build-bundle.js')), 'BB rückgängig: build-bundle.js geblieben');
+  // Modus ERGÄNZEN: Punkt 17 gilt auch dort
+  fs.appendFileSync(path.join(tmp, 'KONTEXT.md'), '\n## Notizen\n\n' + 'x'.repeat(12000) + '\n');
+  assert.strictEqual(run(['update'], tmp).status, 0);
+  const anl2 = lies(path.join(laufVon(tmp), 'UPDATE.md'));
+  assert.match(anl2, /MODUS: ERGÄNZEN[\s\S]*1, 4, 7, 10, 16 und 17/, 'BB: ERGÄNZEN ohne Punkt 17');
+  assert.match(anl2, /das der Brückenbauer \(v1\) nicht baut/, 'BB: ERGÄNZEN ohne Zeilen-Ersatz');
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+// v1.0–v1.4 (alle Fassungen aus dem Content-Repo, DE und EN): erkannt und ersetzt, keine eigenen Zeilen
+{
+  const EN = { rolle: 'Workbench/Roles/BridgeBuilder', konn: 'Workbench/Connectors', prot: 'Workbench/logs' };
+  for (const v of fs.readdirSync(QBB).filter((x) => /^v\d/.test(x)).sort()) {
+    for (const sprache of ['de', 'en']) {
+      const q = path.join(QBB, v, sprache);
+      if (!fs.existsSync(q)) continue;
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-bb-' + v + '-' + sprache + '-'));
+      let rolle = ROLLE; let konn = 'Werkbank/Konnektoren'; let prot = 'Werkbank/protokolle';
+      if (sprache === 'de') {
+        kopie(path.join(REF, BB), tmp);
+        fs.rmSync(path.join(tmp, konn, 'bin'), { recursive: true }); fs.rmSync(path.join(tmp, konn, '_vorlage'), { recursive: true });
+        for (const f of ['SYSTEM.md', 'bau-anleitung.md']) fs.copyFileSync(path.join(q, f), path.join(tmp, rolle, f));
+      } else {
+        ({ rolle, konn, prot } = EN);
+        kopie(path.join(REF, 'en-v4.0'), tmp);
+        kopie(path.join(__dirname, 'referenz', 'quellen', 'paket-5.0.3', 'en'), tmp);
+        fs.writeFileSync(path.join(tmp, 'Workbench/version.txt'), 'holderbaum-werkbank 5.0.3\n');
+        fs.mkdirSync(path.join(tmp, rolle), { recursive: true });
+        for (const f of ['SYSTEM.md', 'build-guide.md']) fs.copyFileSync(path.join(q, f), path.join(tmp, rolle, f));
+        fs.writeFileSync(path.join(tmp, rolle, 'connections.md'), '# My connections\n');
+      }
+      v1Installieren(tmp, q, konn);
+      const tt = (m) => 'BB ' + v + ' ' + sprache + ': ' + m;
+      const vorher = stand(tmp, '');
+      const u = run(['update'], tmp);
+      assert.strictEqual(u.status, 0, tt(u.stderr));
+      // Version wie im Ordnernamen (Kopfzeile der SYSTEM.md), z. B. EN v1.2 aus ffa6e5fd
+      assert.match(u.stdout, new RegExp('(Brückenbauer|Bridge Builder): ' + v.match(/^v\d+\.\d+/)[0].replace('.', '\\.') + ' → v5\\.1'), tt(u.stdout));
+      assert.doesNotMatch(u.stdout, /Dateien mit eigenen Änderungen|files with own changes|eigene Fassungen|own versions/, tt(u.stdout));
+      assert.ok(!fs.existsSync(path.join(laufVon(tmp, prot), 'eigene-zeilen')), tt('eigene Zeilen gemeldet'));
+      assert.ok(fs.existsSync(path.join(tmp, konn, 'bin', 'build-bundle.js')) && fs.existsSync(path.join(tmp, konn, 'bin', 'build-bundle.sh')), tt('Bauskripte'));
+      if (sprache === 'en') {
+        // H5: EN v1.x hat `_vorlage/` mit `KONTEXT.md` — das Update zieht nach `_template/` mit `CONTEXT.md` um
+        // (Umzug mit Sicherung, before.txt, new.txt) und ersetzt die Dateien dort; `_vorlage/` ist danach weg.
+        assert.ok(!fs.existsSync(path.join(tmp, konn, '_vorlage')), tt('_vorlage nach dem Update noch da'));
+        const tq = path.join(INHALT, 'en', 'zusatz', 'bridge-builder', konn, '_template');
+        for (const rel of alle(tq)) assert.strictEqual(lies(path.join(tmp, konn, '_template', rel)), lies(path.join(tq, rel)), tt('_template: ' + rel));
+        assert.ok(!fs.existsSync(path.join(tmp, konn, '_template', 'KONTEXT.md')), tt('KONTEXT.md in _template'));
+        const lauf = laufVon(tmp, prot);
+        assert.ok(fs.existsSync(path.join(lauf, 'alt', konn, '_vorlage', 'KONTEXT.md')), tt('_vorlage nicht gesichert'));
+        assert.match(lies(path.join(lauf, 'before.txt')), /^Workbench\/Connectors\/_vorlage\/package\.json$/m, tt('before.txt'));
+        assert.match(lies(path.join(lauf, 'new.txt')), /^Workbench\/Connectors\/_template\/CONTEXT\.md$/m, tt('new.txt'));
+        assert.match(u.stdout, /Structure move: Workbench\/Connectors\/_vorlage\/ → Workbench\/Connectors\/_template\//, tt(u.stdout));
+      }
+      assert.strictEqual(run(['pruefen'], tmp).status, 0, tt('pruefen'));
+      assert.match(run(['update'], tmp).stdout, /Auf dem aktuellen Stand|Up to date/, tt('zweiter Lauf'));
+      if (sprache === 'en') {
+        // Rückgängig: `_vorlage/` mit KONTEXT.md zurück, `_template/` weg, alles wie vorher
+        const r = run(['update', '--rueckgaengig'], tmp);
+        assert.strictEqual(r.status, 0, tt(r.stderr));
+        for (const [rel, inhalt] of Object.entries(vorher)) assert.ok(fs.existsSync(path.join(tmp, rel)) && fs.readFileSync(path.join(tmp, rel)).equals(inhalt), tt('rückgängig: ' + rel));
+        assert.ok(!fs.existsSync(path.join(tmp, konn, '_template')), tt('rückgängig: _template geblieben'));
+      }
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+}
+
+// EN v1.2: Vorlage-Umzug mit eigener Fassung (Vermerk) in `_vorlage/` und Verweis in einer Datei des Nutzers
+{
+  const q = path.join(QBB, 'v1.2', 'en');
+  const konn = 'Workbench/Connectors';
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-bb-vorlage-'));
+  kopie(path.join(REF, 'en-v4.0'), tmp);
+  kopie(path.join(__dirname, 'referenz', 'quellen', 'paket-5.0.3', 'en'), tmp);
+  fs.writeFileSync(path.join(tmp, 'Workbench/version.txt'), 'holderbaum-werkbank 5.0.3\n');
+  fs.mkdirSync(path.join(tmp, 'Workbench/Roles/BridgeBuilder'), { recursive: true });
+  for (const f of ['SYSTEM.md', 'build-guide.md']) fs.copyFileSync(path.join(q, f), path.join(tmp, 'Workbench/Roles/BridgeBuilder', f));
+  v1Installieren(tmp, q, konn);
+  const idx = path.join(tmp, konn, '_vorlage/src/index.ts');
+  fs.writeFileSync(idx, '// own version\n' + lies(idx));
+  const eigen = lies(idx);
+  const notiz = path.join(tmp, 'Projects/Notes/CONTEXT.md');
+  fs.mkdirSync(path.dirname(notiz), { recursive: true });
+  fs.writeFileSync(notiz, '# Notes\n\nTemplate: Workbench/Connectors/_vorlage/manifest.json\n');
+  const vorher = stand(tmp, '');
+  const u = run(['update'], tmp);
+  const tt = (m) => 'BB EN Vorlage-Umzug: ' + m;
+  assert.strictEqual(u.status, 0, tt(u.stderr));
+  assert.strictEqual(lies(path.join(tmp, konn, '_template/src/index.ts')), eigen, tt('eigene Fassung ersetzt'));
+  assert.match(u.stdout, /own versions, kept: Workbench\/Connectors\/_template\/src\/index\.ts \(marked\)/, tt(u.stdout));
+  assert.strictEqual(lies(notiz), '# Notes\n\nTemplate: Workbench/Connectors/_template/manifest.json\n', tt('Verweis nicht umgeschrieben'));
+  assert.ok(!fs.existsSync(path.join(tmp, konn, '_vorlage')), tt('_vorlage geblieben'));
+  const r = run(['update', '--rueckgaengig'], tmp);
+  assert.strictEqual(r.status, 0, tt(r.stderr));
+  for (const [rel, inhalt] of Object.entries(vorher)) assert.ok(fs.existsSync(path.join(tmp, rel)) && fs.readFileSync(path.join(tmp, rel)).equals(inhalt), tt('rückgängig: ' + rel));
+  assert.ok(!fs.existsSync(path.join(tmp, konn, '_template')), tt('rückgängig: _template geblieben'));
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+// v1.4 mit eigener Zeile: herausgelöst, Rolle trotzdem ersetzt
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-bb-eigen-'));
+  kopie(path.join(REF, BB), tmp);
+  const sys = path.join(tmp, ROLLE, 'SYSTEM.md');
+  fs.writeFileSync(sys, lies(sys).replace('## Deine Identität', '## Deine Identität\n\nEIGENE ZEILE FÜR DEN BRÜCKENBAUER'));
+  const u = run(['update'], tmp);
+  assert.strictEqual(u.status, 0, u.stderr);
+  assert.match(u.stdout, /Brückenbauer, Dateien mit eigenen Änderungen: Werkbank\/Rollen\/Brueckenbauer\/SYSTEM\.md/, u.stdout);
+  const lauf = laufVon(tmp);
+  const eigen = lies(path.join(lauf, 'eigene-zeilen', ROLLE, 'SYSTEM.md'));
+  assert.match(eigen, /^\d+: EIGENE ZEILE FÜR DEN BRÜCKENBAUER$/m);
+  assert.strictEqual(eigen.trim().split('\n').length, 1, 'BB eigen: nur die eigene Zeile: ' + eigen);
+  assert.match(lies(path.join(lauf, 'UPDATE.md')), /eigene Regel/);
+  assert.strictEqual(lies(sys), lies(path.join(PQ, ROLLE, 'SYSTEM.md')), 'BB eigen: nicht ersetzt');
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+// Jakob-artige Fassung: umformuliert (eigener Anteil < 0,5), Konnektoren-Ordner fehlt, eigene Index-Zeile.
+// Mit Vermerk `<!-- eigene Fassung -->` bleibt sie (E5 A); ohne Vermerk wird sie ersetzt. Keine Bauwerkzeuge (E7 A).
+{
+  for (const vermerk of [true, false]) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-bb-jakob-'));
+    kopie(path.join(REF, BB), tmp);
+    fs.rmSync(path.join(tmp, 'Werkbank/Konnektoren'), { recursive: true });
+    const k = path.join(tmp, 'KONTEXT.md');
+    fs.writeFileSync(k, lies(k).replace(/^\| Brückenbauer \|.*$/m, '| Brückenbauer | "Brückenbauer", Konnektor bauen | [[Werkbank/Rollen/Brueckenbauer/SYSTEM.md]] |'));
+    const dateien = {};
+    for (const f of ['SYSTEM.md', 'bau-anleitung.md']) {
+      const p = path.join(tmp, ROLLE, f);
+      let n = 0;
+      const zeilen = lies(p).split('\n').map((z) => (z.trim() && n++ % 3 === 0 ? z.replace(/\bDu\b/g, 'Der Brückenbauer').replace(/\bdu\b/g, 'er') + ' (Studio)' : z));
+      if (vermerk) zeilen.splice(1, 0, '<!-- eigene Fassung -->');
+      fs.writeFileSync(p, zeilen.join('\n'));
+      dateien[f] = lies(p);
+    }
+    const kVorher = lies(k);
+    const u = run(['update'], tmp);
+    const tt = (m) => 'BB Jakob (' + (vermerk ? 'mit' : 'ohne') + ' Vermerk): ' + m;
+    assert.strictEqual(u.status, 0, tt(u.stderr));
+    assert.match(u.stdout, /Brückenbauer: Bauwerkzeuge nicht gefunden \(Werkbank\/Konnektoren\/ fehlt\)/, tt(u.stdout));
+    assert.ok(!fs.existsSync(path.join(tmp, 'Werkbank/Konnektoren')), tt('Konnektoren angelegt'));
+    assert.strictEqual(lies(k), kVorher, tt('KONTEXT verändert'));
+    for (const f of Object.keys(dateien)) {
+      if (vermerk) assert.strictEqual(lies(path.join(tmp, ROLLE, f)), dateien[f], tt(f + ' verändert'));
+      else assert.strictEqual(lies(path.join(tmp, ROLLE, f)), lies(path.join(PQ, ROLLE, f)), tt(f + ' nicht ersetzt'));
+    }
+    if (vermerk) {
+      assert.match(u.stdout, /Brückenbauer, eigene Fassungen, bleiben: .*SYSTEM\.md \(Vermerk\)/, tt(u.stdout));
+      assert.ok(fs.existsSync(path.join(laufVon(tmp), 'neu', ROLLE, 'SYSTEM.md')), tt('neue Fassung zur Ansicht fehlt'));
+      assert.match(lies(path.join(laufVon(tmp), 'UPDATE.md')), /EIGENE FASSUNGEN/, tt('Anleitung'));
+      // Neue Dateien der Rolle (umgebungen.md, schluessel.md) kommen trotzdem
+      assert.ok(fs.existsSync(path.join(tmp, ROLLE, 'umgebungen.md')), tt('umgebungen.md fehlt'));
+    }
+    assert.strictEqual(run(['pruefen'], tmp).status, 0, tt('pruefen'));
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+// Schutzvermerk auch bei Werkzeug-Dateien (auch FORMAT.md)
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-vermerk-'));
+  kopie(path.join(REF, 'de-v4.0'), tmp);
+  const geschuetzt = {};
+  for (const rel of ['Werkbank/Rollen/Sparringpartner/SYSTEM.md', 'Werkbank/Workflows/FORMAT.md']) {
+    const p = path.join(tmp, rel);
+    fs.writeFileSync(p, '<!-- eigene Fassung -->\n' + lies(p));
+    geschuetzt[rel] = lies(p);
+  }
+  const u = run(['update'], tmp);
+  assert.strictEqual(u.status, 0, u.stderr);
+  for (const [rel, inhalt] of Object.entries(geschuetzt)) assert.strictEqual(lies(path.join(tmp, rel)), inhalt, 'Vermerk: ' + rel + ' ersetzt');
+  assert.match(u.stdout, /Eigene Fassungen, bleiben: .*Sparringpartner\/SYSTEM\.md/, u.stdout);
+  assert.strictEqual(run(['pruefen'], tmp).status, 0, 'Vermerk: pruefen');
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+// node_modules und .git: nicht in vorher.txt, nicht gesichert, nicht kopiert, nicht im Budget (Punkt 14) — auch beim Struktur-Umzug
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-node-modules-'));
+  kopie(path.join(REF, 'en-v3.0'), tmp);
+  for (let i = 0; i < 30; i++) {
+    fs.mkdirSync(path.join(tmp, 'Werkbank/Konnektoren/werkbank-x/node_modules/p' + i), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'Werkbank/Konnektoren/werkbank-x/node_modules/p' + i, 'index.js'), '1\n');
+  }
+  fs.mkdirSync(path.join(tmp, 'Werkbank/Rollen/Vertrieb/node_modules/x'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'Werkbank/Rollen/Vertrieb/node_modules/x/SYSTEM.md'), 'y'.repeat(20000));
+  fs.mkdirSync(path.join(tmp, '.git'));
+  fs.writeFileSync(path.join(tmp, '.git/HEAD'), 'x\n');
+  const u = run(['update'], tmp);
+  assert.strictEqual(u.status, 0, u.stderr);
+  const lauf = laufVon(tmp, 'Workbench/logs');
+  assert.doesNotMatch(lies(path.join(lauf, 'before.txt')), /node_modules|\.git\//, 'node_modules: before.txt');
+  assert.ok(!alle(path.join(lauf, 'alt')).some((r) => /node_modules|\.git\//.test(r)), 'node_modules: gesichert');
+  assert.ok(fs.existsSync(path.join(tmp, 'Workbench/Konnektoren/werkbank-x/node_modules/p29/index.js')), 'node_modules: beim Umzug verloren');
+  assert.ok(fs.existsSync(path.join(tmp, '.git/HEAD')), '.git verloren');
+  assert.doesNotMatch(run(['pruefen'], tmp).stdout, /node_modules/, 'node_modules: im Budget');
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+// Rolle per Befehl in DE und EN: Update danach idempotent, Rückgängig nach einem späteren Paket-Update
+for (const [args, befehl, prot] of [[[], ['rolle', 'brueckenbauer'], 'Werkbank/protokolle'], [['--en'], ['role', 'bridge-builder'], 'Workbench/logs']]) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-rolle-update-'));
+  assert.strictEqual(run(args, tmp).status, 0);
+  fs.writeFileSync(path.join(tmp, args.length ? 'CONTEXT.md' : 'KONTEXT.md'), '# W\n\n## Rollen\n\n| Rolle | Trigger | Laden |\n|---|---|---|\n');
+  const r = run(befehl, tmp);
+  assert.strictEqual(r.status, 0, befehl.join(' ') + ': ' + r.stderr);
+  // Neue Werkbank: EN-Vorlage heißt `_template/`, DE `_vorlage/` — je genau eine
+  const konn = args.length ? 'Workbench/Connectors' : 'Werkbank/Konnektoren';
+  assert.ok(fs.existsSync(path.join(tmp, konn, args.length ? '_template' : '_vorlage', 'package.json')), befehl.join(' ') + ': Vorlage fehlt');
+  assert.ok(!fs.existsSync(path.join(tmp, konn, args.length ? '_vorlage' : '_template')), befehl.join(' ') + ': zweite Vorlage');
+  const u = run(['update'], tmp);
+  assert.match(u.stdout, /Auf dem aktuellen Stand|Up to date/, befehl.join(' ') + ': Update nicht idempotent ' + u.stdout);
+  assert.ok(!fs.existsSync(path.join(tmp, prot)) || !fs.readdirSync(path.join(tmp, prot)).some((d) => d.includes('-update-')), befehl.join(' ') + ': Update-Lauf angelegt');
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+console.log('update: ok (' + n + ' Referenz-Werkbänke, Werkbank-Suche, Zusatzrolle)');

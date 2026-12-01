@@ -3,7 +3,7 @@
 Diese Datei ist das Schild an der Wand. Jeder Agent liest sie
 beim Einstieg in diese Werkbank.
 
-> Bootstrap-Info: Werkbank-Version v5.0, angelegt mit dem Paket
+> Bootstrap-Info: Werkbank-Version v5.1, angelegt mit dem Paket
 > holderbaum-werkbank. Update: „Werkbank updaten" (Workflow
 > `werkbank-update`). Quelle: https://github.com/holderbaum/werkbank
 

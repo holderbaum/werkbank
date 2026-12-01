@@ -1,0 +1,30 @@
+{
+  "manifest_version": "0.3",
+  "name": "werkbank-test",
+  "version": "1.0.1",
+  "description": "BESCHREIBUNG",
+  "author": {
+    "name": "Holderbaum Studios"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/dist/index.js"],
+      "env": {
+        "KONNEKTOR_API_TOKEN": "${user_config.api_token}"
+      }
+    }
+  },
+  "user_config": {
+    "api_token": {
+      "type": "string",
+      "title": "API Token",
+      "description": "API-Token des Dienstes. Wird von Claude Desktop verschluesselt im OS-Keychain gespeichert.",
+      "required": true,
+      "sensitive": true
+    }
+  },
+  "license": "MIT"
+}

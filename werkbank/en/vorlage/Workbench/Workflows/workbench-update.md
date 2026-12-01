@@ -3,7 +3,7 @@ name: workbench-update
 version: 5.0
 status: active
 ---
-<!-- HOLDERBAUM-WERKSTATT · workflow-werkbank-update · v5.0 -->
+<!-- HOLDERBAUM-WERKSTATT · workflow-werkbank-update · v5.1 -->
 
 # Workbench update
 Brings this workbench to the latest version of the package `holderbaum-werkbank`.
