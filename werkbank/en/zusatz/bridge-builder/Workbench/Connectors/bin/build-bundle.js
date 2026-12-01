@@ -105,7 +105,19 @@ const T = EN ? {
 class Abbruch extends Error {}
 const fehler = (text) => { throw new Abbruch(text); };
 const liesJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
-const schreibJson = (p, j) => fs.writeFileSync(p, JSON.stringify(j, null, 2) + '\n');
+// Zeilenende einer vorhandenen Datei (erstes Vorkommen; CRLF z. B. nach Git-Checkout unter Windows), sonst LF.
+const zeilenende = (text) => { const m = /\r?\n/.exec(String(text || '')); return m ? m[0] : '\n'; };
+// JSON schreiben; eine vorhandene Datei behält ihr Zeilenende.
+const schreibJson = (p, j) => {
+  const nl = fs.existsSync(p) ? zeilenende(fs.readFileSync(p, 'utf8')) : '\n';
+  fs.writeFileSync(p, JSON.stringify(j, null, 2).replace(/\n/g, nl) + nl);
+};
+// Zeile an ein Log anhängen, im Zeilenende des Logs; fehlt am Ende der Zeilenumbruch, kommt er davor.
+function logAnhaengen(p, zeile) {
+  const alt = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
+  const nl = zeilenende(alt);
+  fs.appendFileSync(p, (alt && !/\n$/.test(alt) ? nl : '') + zeile.replace(/\r?\n/g, nl));
+}
 
 // ---------------------------------------------------------------- Argumente
 
@@ -258,15 +270,16 @@ const registerZeile = (e) => '| ' + [e.name, e.zweck, e.version, (e.tools || [])
 const zeilenName = (z) => z.trim().slice(1).split(/(?<!\\)\|/)[0].trim();
 
 // Neuer Text des Registers. ersetzen = true (--register): alle Zeilen neu; sonst nur die Zeilen der
-// übergebenen Konnektoren. Text außerhalb der Marker bleibt; ohne Marker (Register v1.x) kommt der
-// Abschnitt ans Ende, vor die Endmarke.
+// übergebenen Konnektoren. Text außerhalb der Marker bleibt byte-genau; ohne Marker (Register v1.x) kommt der
+// Abschnitt ans Ende, vor die Endmarke. Neue Zeilen im Zeilenende der Datei (CRLF bleibt CRLF).
 function registerText(text, eintraege, ersetzen) {
-  const t = String(text || '').replace(/\r\n/g, '\n');
+  const t = String(text || '');
+  const nl = zeilenende(t);
   const m = [MARKER.de, MARKER.en].find(([a, b]) => t.includes(a) && t.indexOf(b, t.indexOf(a)) > 0) || null;
   const zeilen = new Map();
   if (m && !ersetzen) {
     const innen = t.slice(t.indexOf(m[0]) + m[0].length, t.indexOf(m[1], t.indexOf(m[0])));
-    for (const z of innen.split('\n')) {
+    for (const z of innen.split(/\r?\n/)) {
       if (!/^\|/.test(z.trim()) || /^\|[\s|:-]*$/.test(z.trim())) continue;
       const n = zeilenName(z);
       if (n && n !== 'Konnektor' && n !== 'Connector') zeilen.set(n, z.trim()); // Kopfzeile DE/EN
@@ -276,15 +289,18 @@ function registerText(text, eintraege, ersetzen) {
   const [anfang, ende] = m || MARKER[EN ? 'en' : 'de'];
   const tabelle = ['| ' + T.kopf.join(' | ') + ' |', '|' + T.kopf.map(() => '---').join('|') + '|',
     ...[...zeilen.keys()].sort((x, y) => x.localeCompare(y)).map((k) => zeilen.get(k))];
-  const block = anfang + '\n' + tabelle.join('\n') + '\n' + ende;
+  const block = [anfang, ...tabelle, ende].join(nl);
   if (m) {
     const i = t.indexOf(m[0]);
     return t.slice(0, i) + block + t.slice(t.indexOf(m[1], i) + m[1].length);
   }
-  if (!t.trim()) return T.ueberschrift + '\n\n' + T.satz + '\n\n' + block + '\n';
-  const z = t.replace(/\s+$/, '').split('\n');
-  const schluss = ENDMARKE.test(z[z.length - 1].trim()) ? [z.pop()] : [];
-  return [...z, '', T.abschnitt, '', T.satz, '', block, ...schluss].join('\n') + '\n';
+  if (!t.trim()) return [T.ueberschrift, '', T.satz, '', block, ''].join(nl);
+  // Ohne Marker: Text bis vor die Endmarke (letzte Zeile) bleibt byte-genau.
+  const s = t.replace(/\s+$/, '');
+  const letzte = s.slice(s.search(/[^\r\n]*$/));
+  const endmarke = ENDMARKE.test(letzte.trim());
+  const kopf = endmarke ? s.slice(0, s.length - letzte.length).replace(/\r?\n$/, '') : s;
+  return (kopf ? kopf + nl : '') + ['', T.abschnitt, '', T.satz, '', block, ...(endmarke ? [letzte] : []), ''].join(nl);
 }
 
 // Schreibt das Register; fehlt der Rollen-Ordner, bleibt alles, wie es ist (Rückgabe null).
@@ -343,7 +359,7 @@ function registerNeu(a) {
       eintraege.push(e);
     }
   } finally {
-    fs.rmSync(bau, { recursive: true, force: true });
+    fs.rmSync(bau, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); // Windows: EBUSY kurz nach Prozessende
   }
   const p = registerAktualisieren(eintraege, true);
   process.stdout.write('✓ ' + T.registerFertig(eintraege.length, eintraege.filter((e) => e.status !== '✓').length, p) + '\n');
@@ -432,7 +448,7 @@ function bauen(a) {
     const jetzt = new Date();
     const logAlt = path.join(konn, LOG_ALT);
     if (log !== logAlt && !fs.existsSync(log) && fs.existsSync(logAlt)) fs.renameSync(logAlt, log); // EN v1.x → deliveries.log
-    fs.appendFileSync(log, logZeile(a.zone, neu, jetzt));
+    logAnhaengen(log, logZeile(a.zone, neu, jetzt));
     process.stdout.write('✓ ' + T.fertig(name, alt, neu, tools, path.join(ziel, datei)) + '\n');
     // 5. Register: Zeile dieses Konnektors. Ein Fehler hier macht den Bau nicht ungültig.
     let register = null;
@@ -444,7 +460,7 @@ function bauen(a) {
     }
     return { name, alt, neu, tools, deliverable: path.join(ziel, datei), register };
   } finally {
-    fs.rmSync(bau, { recursive: true, force: true });
+    fs.rmSync(bau, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); // Windows: EBUSY kurz nach Prozessende
   }
 }
 

@@ -13,6 +13,7 @@
 - **`node_modules` und `.git` übersprungen.** Sicherung (`vorher.txt`, `alt/`), Prüfung, Kontext-Budget und Verweis-Umschreibung liefen bisher über jeden Konnektor-Ordner samt `node_modules`.
 - **Eigene Fassungen mit 0 % eigenem Anteil** (z. B. nur gestrichene Zeilen) galten im Befund fälschlich als „Werkzeug-Dateien mit eigenen Änderungen"; jetzt wie jede eigene Fassung.
 - **Umgebungsneutrale Texte.** Meldungen nennen Cowork und Claude Code („Ordner verbinden" bzw. „im Werkbank-Ordner starten") statt nur Cowork. Projektanweisung im Update: Weg „Cowork → Seitenleiste des Projekts → Anweisungen", in Claude Code nichts zu tun (die `CLAUDE.md` der Werkbank lädt die KONTEXT.md). Einrichtung (SETUP.md): Anweisung an den Agenten in Cowork oder Claude Code; Schritt 7b (Projektanweisung) entfällt in Claude Code; Übergabesatz je Umgebung; Lauf-Ordner und Drag & Drop ohne Cowork-Bezug.
+- **Windows: Zeilenenden bleiben.** `build-bundle.js` schreibt Register, `manifest.json`, `package.json` und Auslieferungs-Log im vorgefundenen Zeilenende (CRLF bleibt CRLF, Text außerhalb der Register-Marker byte-genau); ein Log ohne Zeilenumbruch am Ende bekommt die neue Zeile in eine eigene Zeile. `update --rueckgaengig` liest `vorher.txt`/`neu.txt` auch mit CRLF.
 - Versionszeilen der Werkzeuge auf v5.1; abgelöste Vorlage-Dateien 5.0.3 unter `test/referenz/quellen/paket-5.0.3/`. CI: `npm test` auf Ubuntu, Windows (auch mit CRLF-Checkout) und macOS; Bau mit Netz und Node-Einrichtung ohne Adminrechte als eigene Jobs.
 
 ## 5.0.3

@@ -105,8 +105,9 @@ const ziel = path.join(WURZEL, 'lib/bekannt.json');
 const zeilenZiel = path.join(WURZEL, 'lib/zeilen.json');
 const zeilenJson = JSON.stringify([...zeilen].sort()) + '\n';
 if (process.argv.includes('--pruefen')) {
-  if (!fs.existsSync(ziel) || fs.readFileSync(ziel, 'utf8') !== json ||
-      !fs.existsSync(zeilenZiel) || fs.readFileSync(zeilenZiel, 'utf8') !== zeilenJson) {
+  // Zeilenenden egal: im Windows-Checkout (Git autocrlf) haben die JSON-Dateien CRLF.
+  const stand = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+  if (!fs.existsSync(ziel) || stand(ziel) !== json || !fs.existsSync(zeilenZiel) || stand(zeilenZiel) !== zeilenJson) {
     console.error('lib/bekannt.json oder lib/zeilen.json ist veraltet: node tools/bekannt-erzeugen.js');
     process.exit(1);
   }

@@ -20,6 +20,10 @@ const REGISTER_DE = path.join(INHALT, 'de/zusatz/brueckenbauer/Werkbank/Rollen/B
 const REGISTER_EN = path.join(INHALT, 'en/zusatz/bridge-builder/Workbench/Roles/BridgeBuilder/connections.md');
 const bb = require(SKRIPT_DE);
 const lies = (p) => fs.readFileSync(p, 'utf8');
+// Zeilenende einer Datei (im Windows-Checkout CRLF) und ob alle Zeilen es haben.
+const zeilenende = (t) => (/\r?\n/.exec(t) || ['\n'])[0];
+const einheitlich = (t, nl) => (nl === '\r\n' ? !/(^|[^\r])\n/.test(t) : !t.includes('\r'));
+const crlf = (t) => t.replace(/\r?\n/g, '\r\n');
 const wirft = (f, re) => assert.throws(f, (e) => e instanceof bb.Abbruch && re.test(e.message));
 
 // ---------------------------------------------------------------- Einheiten
@@ -68,6 +72,12 @@ const zwei = bb.registerText(mitEn, [{ ...ZE, name: 'werkbank-0' }, { ...ZE, ver
 assert.deepStrictEqual(zwei.split('\n').filter((z) => z.startsWith('| werkbank-')).map((z) => z.split(' | ').slice(0, 3).join(' | ')),
   ['| werkbank-0 | A \\| B C | 1.0.0', '| werkbank-a | A \\| B C | 1.0.1'], zwei);
 assert.strictEqual((bb.registerText(zwei, [{ ...ZE, name: 'werkbank-c' }], true).match(/^\| werkbank-/gm) || []).length, 1);
+// CRLF (Windows): Text außerhalb byte-genau, Markerbereich im Zeilenende der Datei, alte Zeilen erkannt
+const mitCrlf = bb.registerText(crlf(zwei) + 'Notiz mit LF\n', [{ ...ZE, name: 'werkbank-b' }], false);
+assert.strictEqual(mitCrlf, crlf(bb.registerText(zwei, [{ ...ZE, name: 'werkbank-b' }], false)) + 'Notiz mit LF\n', JSON.stringify(mitCrlf));
+const v1Crlf = crlf('# A\n\n| alt |\n===== HOLDERBAUM-WERKSTATT · DATEI VOLLSTÄNDIG GELADEN =====\n');
+assert.strictEqual(bb.registerText(v1Crlf, [ZE], false), crlf(bb.registerText(v1Crlf.replace(/\r/g, ''), [ZE], false)));
+assert.strictEqual(bb.registerText('', [ZE], false), bb.registerText('', [ZE], false).replace(/\r/g, ''), 'neues Register: LF');
 
 // Keine '/'-Literale in Dateipfaden (path.join mit Schrägstrich im Teilstück)
 assert.doesNotMatch(lies(SKRIPT_DE).replace(/\.split\('\/'\)/g, ''), /path\.(join|resolve)\([^)\n]*'[^'\n]*\/[^'\n]*'/, 'Pfad-Literal mit /');
@@ -132,7 +142,7 @@ const ENV = { ...process.env, TMPDIR: TMP_BAU, TEMP: TMP_BAU, TMP: TMP_BAU, BUIL
 const bauen = (w, args, env = ENV, konn = path.join(w, 'Werkbank', 'Konnektoren')) => spawnSync(process.execPath, [path.join(konn, 'bin', 'build-bundle.js'), ...args],
   { cwd: w, encoding: 'utf8', env, timeout: 120000 });
 const aussen = (t) => t.replace(/<!-- REGISTER:(ANFANG|START) -->[\s\S]*<!-- REGISTER:(ENDE|END) -->/, '<MARKER>');
-const zeilenVon = (reg, name) => lies(reg).split('\n').filter((z) => z.startsWith('| ' + name + ' |'));
+const zeilenVon = (reg, name) => lies(reg).split(/\r?\n/).filter((z) => z.startsWith('| ' + name + ' |'));
 const reste = () => fs.readdirSync(TMP_BAU).filter((x) => x.startsWith('konnektor-bau-'));
 {
   const REG_VORHER = lies(REGISTER_DE) + '\nEigene Notiz unter dem Register.\n';
@@ -158,6 +168,7 @@ const reste = () => fs.readdirSync(TMP_BAU).filter((x) => x.startsWith('konnekto
   const stempel = lies(path.join(k, 'auslieferungen.log')).slice(0, 16);
   assert.deepStrictEqual(zeilenVon(reg, 'werkbank-probe'), ['| werkbank-probe | Probe | 1.0.1 | probe | ' + stempel + ' | ✓ |'], lies(reg));
   assert.strictEqual(aussen(lies(reg)), aussen(REG_VORHER), 'Register: Text außerhalb der Marker verändert');
+  assert.ok(einheitlich(aussen(lies(reg)).split('<MARKER>')[0] + lies(reg).match(/<!-- REGISTER:ANFANG -->[\s\S]*<!-- REGISTER:ENDE -->\r?\n/)[0], zeilenende(REG_VORHER)), 'Register: Zeilenende im Markerbereich');
   // Versions-Schutz: v1.0.1 steht im Log → Abbruch; --force baut trotzdem
   const doppelt = bauen(w, ['werkbank-probe', '1.0.1', '--zone', 'Europe/Berlin']);
   assert.notStrictEqual(doppelt.status, 0, 'Versions-Schutz');
@@ -261,7 +272,9 @@ const reste = () => fs.readdirSync(TMP_BAU).filter((x) => x.startsWith('konnekto
   const r = bauen(w, ['werkbank-probe', '--zone', 'Europe/London'], ENV, konn);
   assert.strictEqual(r.status, 0, 'EN: ' + r.stderr);
   assert.match(r.stdout, /✓ Register updated: /, r.stdout);
-  assert.match(lies(reg), /<!-- REGISTER:START -->\n\| Connector \| Purpose \| Version \| Capabilities \| Built \| Status \|\n\|---\|---\|---\|---\|---\|---\|\n\| werkbank-probe \| Probe \| 1\.0\.1 \| probe \| [^|]+ \| ✓ \|\n<!-- REGISTER:END -->/, lies(reg));
+  const nlEn = zeilenende(lies(REGISTER_EN));
+  assert.ok(einheitlich(lies(reg), nlEn), 'EN: Zeilenende gemischt');
+  assert.match(lies(reg).split(nlEn).join('\n'), /<!-- REGISTER:START -->\n\| Connector \| Purpose \| Version \| Capabilities \| Built \| Status \|\n\|---\|---\|---\|---\|---\|---\|\n\| werkbank-probe \| Probe \| 1\.0\.1 \| probe \| [^|]+ \| ✓ \|\n<!-- REGISTER:END -->/, lies(reg));
   assert.strictEqual(aussen(lies(reg)), aussen(lies(REGISTER_EN)), 'EN: Text außerhalb der Marker verändert');
   assert.match(r.stdout, /→ smoke test\n/, 'EN: Fortschritt nicht englisch: ' + r.stdout);
   const k = path.join(konn, 'werkbank-probe');
@@ -285,6 +298,27 @@ const reste = () => fs.readdirSync(TMP_BAU).filter((x) => x.startsWith('konnekto
   assert.strictEqual(n.status, 0, n.stderr);
   const stempel = lies(path.join(k, 'deliveries.log')).trim().split('\n').pop().slice(0, 16);
   assert.deepStrictEqual(zeilenVon(reg, 'werkbank-alt'), ['| werkbank-alt | Probe | 1.0.2 | alt | ' + stempel + ' | ✓ |'], lies(reg));
+}
+{
+  // CRLF-Dateien (Windows-Checkout, Windows-Editor): Register, manifest.json, package.json und Log behalten CRLF;
+  // Log ohne Zeilenumbruch am Ende: neue Zeile beginnt in einer eigenen Zeile.
+  const { w, k, reg } = werkbankMitKonnektor('werkbank-crlf', [{ name: 'c', description: 'x', inputSchema: { type: 'object', properties: {} } }], crlf(lies(REGISTER_DE)));
+  for (const f of ['manifest.json', 'package.json']) fs.writeFileSync(path.join(k, f), crlf(lies(path.join(k, f))));
+  fs.writeFileSync(path.join(k, 'auslieferungen.log'), '2026-11-02 09:47 v1.0.0');
+  const vorher = lies(reg);
+  const r = bauen(w, ['werkbank-crlf', '--zone', 'UTC']);
+  assert.strictEqual(r.status, 0, 'CRLF: ' + r.stdout + r.stderr);
+  for (const f of ['manifest.json', 'package.json']) {
+    assert.strictEqual(JSON.parse(lies(path.join(k, f))).version, '1.0.1', f);
+    assert.ok(einheitlich(lies(path.join(k, f)), '\r\n'), 'CRLF: ' + f + ' nicht mehr CRLF');
+  }
+  assert.match(lies(path.join(k, 'auslieferungen.log')), /^2026-11-02 09:47 v1\.0\.0\n\d{4}-\d\d-\d\d \d\d:\d\d v1\.0\.1\n$/, 'CRLF: Log ohne Zeilenende');
+  fs.writeFileSync(path.join(k, 'auslieferungen.log'), crlf(lies(path.join(k, 'auslieferungen.log'))));
+  assert.strictEqual(bauen(w, ['werkbank-crlf', '--zone', 'UTC']).status, 0);
+  assert.match(lies(path.join(k, 'auslieferungen.log')), /^(\S+ \S+ v1\.0\.\d\r\n){3}$/, 'CRLF: Log-Zeilenende');
+  assert.strictEqual(aussen(lies(reg)), aussen(vorher), 'CRLF: Text außerhalb der Marker verändert');
+  assert.ok(einheitlich(lies(reg), '\r\n'), 'CRLF: Register mit LF-Zeilen');
+  assert.deepStrictEqual(zeilenVon(reg, 'werkbank-crlf').map((z) => z.split(' | ')[2]), ['1.0.2']);
 }
 console.log('bauen: offline ok');
 
@@ -341,4 +375,4 @@ if (process.env.WERKBANK_OHNE_NETZ === '1') {
   assert.deepStrictEqual(reste(), [], '--register online: Temp-Verzeichnis nicht aufgeräumt');
   console.log('bauen: online ok (' + process.platform + ')');
 }
-fs.rmSync(BASIS, { recursive: true, force: true });
+fs.rmSync(BASIS, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });

@@ -638,7 +638,7 @@ function befehlRueckgaengig(args) {
   const alt = path.join(ziel, lauf, 'alt');
   const gesichert = new Set(dateien(alt));
   const liste = ['vorher.txt', 'before.txt'].map((n) => path.join(ziel, lauf, n)).find(ex) || path.join(ziel, lauf, 'vorher.txt');
-  const vorherZeilen = ex(liste) ? lies(liste).split('\n').filter(Boolean) : [...gesichert];
+  const vorherZeilen = ex(liste) ? lies(liste).split(/\r?\n/).filter(Boolean) : [...gesichert];
   const vorher = new Set(vorherZeilen.filter((z) => !z.endsWith('/')));
   // Ordner, die vor dem Update da waren (auch leere), bleiben; ältere Listen ohne Ordner: Projekte/ schützen.
   const vorherOrdner = new Set(vorherZeilen.filter((z) => z.endsWith('/')).map((z) => z.slice(0, -1)));
@@ -647,7 +647,7 @@ function befehlRueckgaengig(args) {
   // nur Werkzeug-Dateien und der Paketvermerk. Alles andere, was seit dem Update entstanden ist, bleibt.
   const neuListe = ['neu.txt', 'new.txt'].map((n) => path.join(ziel, lauf, n)).find(ex);
   const sprache = en ? 'en' : 'de';
-  const vomUpdate = new Set(neuListe ? lies(neuListe).split('\n').filter(Boolean)
+  const vomUpdate = new Set(neuListe ? lies(neuListe).split(/\r?\n/).filter(Boolean)
     : [...werkzeuge(sprache), STRUKTUR[sprache].paket]);
   const nichtGeloescht = [];
   const geblieben = [];
