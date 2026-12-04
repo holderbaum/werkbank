@@ -14,7 +14,7 @@ const REF = path.join(__dirname, 'referenz', 'werkbaenke');
 // HOME zeigt auf einen leeren Ordner: die Werkbank-Suche darf nie echte Werkbänke
 // des Entwicklerrechners finden (und ein Update dort anstoßen).
 const HOME_LEER = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-home-'));
-const run = (args, cwd) => spawnSync('node', [bin, ...args], { cwd, encoding: 'utf8', env: { ...process.env, HOME: HOME_LEER } });
+const run = (args, cwd) => spawnSync('node', [bin, ...args], { cwd, encoding: 'utf8', env: { ...process.env, HOME: HOME_LEER, USERPROFILE: HOME_LEER } });
 const ZIEL = 'v' + require('../package.json').version.split('.').slice(0, 2).join('.');
 
 // v2.1 und v2.3 sind von ihrer Vorversion nicht zu unterscheiden: gleiche Werkzeug-Dateien,

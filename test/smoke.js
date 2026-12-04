@@ -8,7 +8,7 @@ const assert = require('assert');
 
 const bin = path.join(__dirname, '..', 'bin', 'holderbaum-werkbank.js');
 const HOME_LEER = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-home-')); // Suche findet nie echte Werkbänke
-const run = (args, cwd) => spawnSync('node', [bin, ...args], { cwd, encoding: 'utf8', env: { ...process.env, HOME: HOME_LEER } });
+const run = (args, cwd) => spawnSync('node', [bin, ...args], { cwd, encoding: 'utf8', env: { ...process.env, HOME: HOME_LEER, USERPROFILE: HOME_LEER } });
 
 for (const [sprache, args, kontext, pfade] of [
   ['de', [], 'KONTEXT.md', ['Werkbank/Regeln/werkbank.md', 'Werkbank/Rollen/Sparringpartner/SYSTEM.md',
@@ -267,7 +267,7 @@ for (const [sprache, z] of Object.entries(ZUSATZ)) {
   const vorher = alle(home);
   const leer = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-mehrere-cwd-'));
   for (const args of [['rolle', 'brueckenbauer'], ['role', 'bridge-builder'], ['update'], ['pruefen']]) {
-    const m = spawnSync('node', [bin, ...args], { cwd: leer, encoding: 'utf8', env: { ...process.env, HOME: home } });
+    const m = spawnSync('node', [bin, ...args], { cwd: leer, encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home } });
     assert.strictEqual(m.status, 1, 'Mehrere Werkbänke, ' + args.join(' ') + ': Exit ' + m.status);
     assert.match(m.stderr, /Mehrere Werkbänke verbunden/, m.stderr);
   }
