@@ -8,12 +8,13 @@ Werkbank aussieht, die eine Weile benutzt wurde.
 
 Aufruf: python3 test/referenz/bauen.py      (aus der Repo-Wurzel)
         python3 test/referenz/bauen.py brueckenbauer   (nur de-v5.0-brueckenbauer-v1.4, braucht de-v4.0)
+        python3 test/referenz/bauen.py paket 5.0.3     (nur de-v5.0 und en-v5.0, aus dem Paket, braucht Netz)
 Quelle: test/referenz/quellen/<version>/<sprache>/
 Ziel:   test/referenz/werkbaenke/<sprache>-<version>/   (muss leer sein)
 
 Referenz-Werkbänke werden nie von Hand geändert. Für einen Test kopieren.
 """
-import json, re, shutil, sys
+import json, re, shutil, subprocess, sys
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
@@ -204,7 +205,53 @@ def bauen_brueckenbauer():
     return ziel
 
 
-if __name__ == "__main__" and sys.argv[1:] == ["brueckenbauer"]:
+def bauen_paket(paket, sprache):
+    """<sprache>-v<Major.Minor>: frische Einrichtung mit dem Paket selbst (`npx holderbaum-werkbank@<paket>`
+    in einen leeren Ordner), KONTEXT.md aus der Vorlage des Pakets mit den Antworten der Testperson
+    (`platzhalter` plus `paket_platzhalter`), Quellen und Nutzerbestand wie bei den übrigen Referenzen.
+    Der Lauf-Ordner der Einrichtung liegt außerhalb der Werkbank und kommt nicht mit."""
+    version = "v" + ".".join(paket.split(".")[:2])
+    ziel = ZIEL / f"{sprache}-{version}"
+    if ziel.exists() and any(ziel.iterdir()):
+        sys.exit(f"{ziel} existiert schon — vor dem Neubau entfernen.")
+    ziel.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run(["npx", "-y", f"holderbaum-werkbank@{paket}"] + (["--en"] if sprache == "en" else []),
+                       cwd=ziel, capture_output=True, text=True)
+    m = re.search(r"(?:Lies|Read) (.+)/SETUP\.md", r.stdout)
+    if r.returncode or not m:
+        sys.exit(f"Einrichten mit {paket} gescheitert:\n{r.stdout}{r.stderr}")
+    lauf = Path(m.group(1))
+    w = WERTE[sprache]
+    w = dict(w, platzhalter={**w["platzhalter"], **w["paket_platzhalter"]})
+    s = w["struktur"]
+    kname = "CONTEXT.md" if sprache == "en" else "KONTEXT.md"
+    vorlage = lauf / ("context-template.md" if sprache == "en" else "kontext-vorlage.md")
+    kontext = re.sub(r"\n{3,}", "\n\n", fuellen(vorlage.read_text(encoding="utf-8"), w))
+    for pfad, inhalt in w["quellen_dateien"].items():
+        p = ziel / pfad
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(inhalt, encoding="utf-8")
+    ablauf = s["workflows"]
+    for eintrag in w["nutzerbestand"]:
+        p = ziel / eintrag["pfad"].format(**s, ablauf=ablauf)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(eintrag["inhalt"].format(ablauf=ablauf), encoding="utf-8")
+        kontext = zeile_einfuegen(kontext, eintrag["abschnitt"],
+                                  eintrag["zeile"].format(ablauf=ablauf),
+                                  eintrag["tabelle"].format(ablauf=ablauf))
+    (ziel / kname).write_text(kontext, encoding="utf-8")
+    (ziel / ".referenz").write_text(f"{sprache}-{version}\n", encoding="utf-8")
+    for d in ziel.rglob("*"):
+        if d.is_dir() and not any(d.iterdir()):
+            (d / ".gitkeep").write_text("", encoding="utf-8")
+    return ziel
+
+
+if __name__ == "__main__" and sys.argv[1:2] == ["paket"] and len(sys.argv) == 3:
+    for sprache in ("de", "en"):
+        z = bauen_paket(sys.argv[2], sprache)
+        print(f"{z.name:10} {sum(1 for f in z.rglob('*') if f.is_file() and f.name != '.gitkeep'):3} Dateien")
+elif __name__ == "__main__" and sys.argv[1:] == ["brueckenbauer"]:
     z = bauen_brueckenbauer()
     print(f"{z.name} {sum(1 for f in z.rglob('*') if f.is_file() and f.name != '.gitkeep')} Dateien")
 elif __name__ == "__main__":

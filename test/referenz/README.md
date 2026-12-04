@@ -9,7 +9,7 @@ Jede Version der Werkbank, die je über die Bauanleitung ausgeliefert wurde, als
 | `werkbaenke/<de\|en>-<version>/` | erzeugte Referenz-Werkbank: frische Einrichtung mit der Testperson DuWaT plus Nutzerbestand (eigene Regel, Rolle, Workflow, Projekt) |
 | `bauen.py`, `duwat.json` | Generator und Antworten der Testperson |
 
-**Versionen im Feld:** DE v1.5, v2.0, v2.1, v2.2, v2.3, v3.0, v3.1, v3.2, v3.3, v3.4, v4.0; EN v3.0–v4.0. v1.6 wurde nie veröffentlicht.
+**Versionen im Feld:** DE v1.5, v2.0, v2.1, v2.2, v2.3, v3.0, v3.1, v3.2, v3.3, v3.4, v4.0, v5.0; EN v3.0–v5.0. v1.6 wurde nie veröffentlicht.
 
 | Version | Release-Commit (Content-Repo) |
 |---|---|
@@ -30,7 +30,7 @@ Jede Version der Werkbank, die je über die Bauanleitung ausgeliefert wurde, als
 - EN v3.0 legte deutsche Pfade an (`KONTEXT.md`, `Werkbank/`). Das Update zieht sie auf `Workbench/` und `CONTEXT.md` um.
 - v1.5 bis v2.3 haben `Werkbank/Aufgaben/` statt `Werkbank/Workflows/`.
 
-**Regeln:** Referenz-Werkbänke nie von Hand ändern. Neu erzeugen: `werkbaenke/` entfernen, dann `python3 test/referenz/bauen.py` aus der Repo-Wurzel, danach `node tools/bekannt-erzeugen.js`. Für einen Test immer kopieren. Mit jedem Release kommt die gerade abgelöste Version als neue Referenz dazu — ab v5.0 aus dem Paket selbst (`npx holderbaum-werkbank@<version>` in einen leeren Ordner, KONTEXT.md aus der Vorlage mit `duwat.json`).
+**Regeln:** Referenz-Werkbänke nie von Hand ändern. Neu erzeugen: `werkbaenke/` entfernen, dann `python3 test/referenz/bauen.py` aus der Repo-Wurzel, danach `node tools/bekannt-erzeugen.js`. Für einen Test immer kopieren. Mit jedem Release kommt die gerade abgelöste Version als neue Referenz dazu — ab v5.0 aus dem Paket selbst (`npx holderbaum-werkbank@<version>` in einen leeren Ordner, KONTEXT.md aus der Vorlage mit `duwat.json`). Generator: `python3 test/referenz/bauen.py paket <version>` (braucht Netz) legt `de-v<Major.Minor>` und `en-v<Major.Minor>` an; Platzhalter der Paket-Vorlage aus `paket_platzhalter` in `duwat.json`. `de-v5.0`, `en-v5.0`: Paket 5.0.3 (abgelöst durch 5.1.0).
 
 `quellen/paket-<version>/<de|en>/` hält Vorlage-Dateien einer abgelösten Paket-Fassung, die eine spätere Fassung geändert hat (vor der Änderung kopieren). `tools/bekannt-erzeugen.js` trägt sie unter ihrer Version ein, damit Werkbänke mit dieser Fassung als unverändert gelten.
 

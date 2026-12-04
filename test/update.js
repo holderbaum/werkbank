@@ -37,6 +37,9 @@ function alle(dir, rel = '') {
   return out;
 }
 
+// Ab v5.0 je abgelöster Paket-Version eine Referenz aus dem Paket selbst (bauen.py paket <version>).
+for (const r of ['de-v5.0', 'en-v5.0']) assert.ok(fs.existsSync(path.join(REF, r, '.referenz')), 'Referenz fehlt: ' + r);
+
 let n = 0;
 for (const name of fs.readdirSync(REF).sort()) {
   const [sprache, version] = name.split('-');

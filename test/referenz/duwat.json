@@ -111,7 +111,15 @@
     "zeile": "| Servicefälle | aktiv | [[Projekte/Servicefaelle/KONTEXT.md]] |",
     "tabelle": "| Projekt | Status | Einstieg |\n|---------|--------|----------|\n| Servicefälle | aktiv | [[Projekte/Servicefaelle/KONTEXT.md]] |"
    }
-  ]
+  ],
+  "paket_platzhalter": {
+   "{A}": "Die Duisburger Wassertechnik GmbH ist ein Familienunternehmen mit rund 55 Mitarbeitenden in Duisburg. Wir bauen und warten Wasseraufbereitungsanlagen für Industriekunden aus Chemie, Lebensmittel und Papier — seit 1987, Geschäftsführung seit 2019 in zweiter Generation.",
+   "{B}": "Industriebetriebe haben sauberes Prozesswasser, ohne sich darum kümmern zu müssen.",
+   "{C}": "- Produktionsleiter und Instandhaltungsleiter in Chemie, Lebensmittel und Papier\n- Betriebe mit 100 bis 2.000 Mitarbeitenden\n- NRW und Benelux",
+   "{J}": "keine Anglizismen in Kundentexten, keine Emojis",
+   "{K}": "(Noch keine Projekte. Projekte leben in `Projekte/`, jedes mit eigener KONTEXT.md.)",
+   "{Zone}": "Europe/Berlin"
+  }
  },
  "en": {
   "platzhalter": {
@@ -225,6 +233,11 @@
     "zeile": "| Service cases | active | [[Projects/ServiceCases/CONTEXT.md]] |",
     "tabelle": "| Project | Status | Entry |\n|---------|--------|-------|\n| Service cases | active | [[Projects/ServiceCases/CONTEXT.md]] |"
    }
-  ]
+  ],
+  "paket_platzhalter": {
+   "{J}": "no jargon in customer texts, no emojis",
+   "{K}": "(No projects yet. Projects live in `Projects/`, each with its own CONTEXT.md.)",
+   "{Zone}": "Europe/Berlin"
+  }
  }
 }
