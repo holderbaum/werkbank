@@ -37,6 +37,10 @@ STEP A — OWN CHANGES TO TOOL FILES
 
 {GEAENDERT}
 
+If OWN VERSIONS are listed above and below them "No other own
+changes": the own versions stay; the sentence applies to all
+other tool files.
+
 Exception FORMAT.md — only if a FORMAT.md is in the list of
 adjusted files above, otherwise skip this paragraph: own lines
 from an old FORMAT.md don't go into a rule but into
@@ -79,7 +83,10 @@ Gets aligned (only what differs):
  6. Role index: Sparring Partner row as in the template.
  7. "## Workflows" (formerly "## Aufgaben") with the row
     "Workbench update"; an empty note "(No … yet)" becomes the
-    table.
+    table. If "update the workbench", "workbench update" or an old
+    German trigger ("Werkbank updaten", "Werkbank-Update") is still
+    in another row (e.g. Sparring Partner in the role index): remove
+    it there, the workflow is in charge.
  8. "## Directory structure" matching the folders that exist.
  9. "## For agents" as in the template; own additions there stay.
 10. No reference to holderbaum.io as the source for updates or the
@@ -121,11 +128,23 @@ from `alt/` still there? Something missing → put it back.
 
 {UMZUG_HINWEIS}
 
+If the package renamed folders (findings), this applies in mode
+ADD too: set old folder names in CONTEXT.md to the new ones, in
+code blocks as well (e.g. § Directory structure); change nothing
+else there. If the workbench rule row is then already in the rule
+index, it stays.
+
 ================================================================
 STEP C — WHAT THE USER HAS TO DO THEMSELVES
 ================================================================
 
 {ANWEISUNGEN}
+
+Project instructions means: the instructions of the Cowork project
+(project sidebar → Instructions). The `CLAUDE.md` of a connected
+folder is in the context too, but it is not the project
+instructions and does not count for the check above. If no
+project instructions can be recognized: treat them as missing.
 
 If something has to be done above: explain it in one sentence of
 everyday words, show the line or the block, name the path, wait for the user's answer — "done",
@@ -153,6 +172,11 @@ file names or paths:
   workbench says about you and your company are kept — and if own
   additions were carried over in step A, in one sentence what
   became of them.
+- If step A reported a role as an own version, an additional role
+  like the Bridge Builder included: "Your own [role] stays as it
+  is." For this role name no version and no version jump, even if
+  the findings show one; don't mention files newly created next
+  to it.
 - "Undoing works any time: 'undo the update'."
 
 If the user later says "undo the update": the workflow

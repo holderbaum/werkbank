@@ -26,7 +26,7 @@ Alle Pfade relativ zum Werkbank-Root (Ordner mit der `KONTEXT.md`). Befehle aus 
 
 **1 — Selbst bauen.** Mit dem Bauskript (§ Bauen). Nie verlangen, dass jemand anders baut. Fehlt eine Voraussetzung, wird sie nach `umgebungen.md` hergestellt.
 
-**2 — Version bumpen.** Das Bauskript erhöht die Version (Standard `patch`, `minor` bei neuem Tool oder Feature) und schreibt sie erst nach bestandenem Smoke-Test in `manifest.json` und `package.json`. Claude Desktop erkennt Updates nur an der Versionsnummer. Kein Hand-Bump.
+**2 — Version bumpen.** Das Bauskript erhöht die Version (Standard `patch`, `minor` bei neuem Tool oder Feature) und schreibt sie erst nach bestandenem Smoke-Test in `manifest.json` und `package.json`. Claude Desktop erkennt Updates nur an der Versionsnummer. Kein Hand-Bump. Erster Bau eines neuen Konnektors (kein Log-Eintrag, kein Deliverable): ohne Bau-Art aufrufen; die Version bleibt `1.0.0` aus der Vorlage, Ausgabe `… v1.0.0 (erster Bau)`.
 
 **3 — Pfad und Version melden.** Ergebnis: `Werkbank/Konnektoren/Deliverables/<name>.mcpb` (Dateiname ohne Version, jeder Bau ersetzt die Datei). Rückmeldung an den Brückenbauer:
 - `fertig — Pfad: <absoluter Pfad zur .mcpb> — Version: <X.Y.Z> — Umgebung: <Cowork|Code> — Betriebssystem: <win32|darwin|linux|unbekannt>`
@@ -34,7 +34,7 @@ Alle Pfade relativ zum Werkbank-Root (Ordner mit der `KONTEXT.md`). Befehle aus 
 
 Ausgabe an den Nutzer und Installationsweg übernimmt der Brückenbauer. Die Zeile im Register ([[Werkbank/Rollen/Brueckenbauer/anbindungen.md]]) schreibt das Bauskript; nichts von Hand eintragen.
 
-**4 — Nie auf eine vergebene Version bauen.** Das Bauskript führt je Konnektor `auslieferungen.log` (Zeilen `JJJJ-MM-TT HH:MM vX.Y.Z`) und verweigert den Bau, wenn die Zielversion dort steht. Ins Log schreibt es erst nach bestandenem Smoke-Test. Ein Stopp ist ein Befund, kein Skriptfehler: Ein früherer Bau wurde nicht zurückgeschrieben. Dann `manifest.json` und `package.json` auf die höchste Version im Log setzen und erneut bauen. `--force` nur nach ausdrücklicher Freigabe durch den Brückenbauer. Die finale Version immer melden; das Bauskript trägt sie ins Register ein.
+**4 — Nie auf eine vergebene Version bauen.** Das Bauskript führt je Konnektor `auslieferungen.log` (Zeilen `JJJJ-MM-TT HH:MM vX.Y.Z`) und verweigert den Bau, wenn die Zielversion dort steht. Ins Log schreibt es erst nach bestandenem Smoke-Test. Ein Stopp ist ein Befund, kein Skriptfehler: Ein früherer Bau wurde nicht zurückgeschrieben. Dann `manifest.json` und `package.json` auf die höchste Version im Log setzen und erneut bauen. `--force` nur nach ausdrücklicher Freigabe durch den Brückenbauer; Folge siehe § Bauen. Die finale Version immer melden; das Bauskript trägt sie ins Register ein.
 
 Neustart-Regel: Installation oder Update einer `.mcpb` ist sofort aktiv, auch der beim Installieren abgefragte Schlüssel. Nur eine spätere Änderung der Einstellungen (Schlüssel, Zielordner, IDs) braucht einen Neustart von Claude Desktop; deshalb nennt die Fehlermeldung in `config.ts` den Neustart.
 
@@ -43,14 +43,15 @@ Neustart-Regel: Installation oder Update einer `.mcpb` ist sofort aktiv, auch de
 Aufruf aus dem Werkbank-Root:
 
 ```
-node Werkbank/Konnektoren/bin/build-bundle.js <name> [patch|minor] --zone <Zone>
+node Werkbank/Konnektoren/bin/build-bundle.js <name> [patch|minor|major|x.y.z] --zone <Zone>
 ```
 
 - `<name>`: Ordnername des Konnektors unter `Werkbank/Konnektoren/`.
-- `patch` ist Standard; `minor` bei neuem Tool oder Feature.
+- Bau-Art: `patch` (Standard außer beim ersten Bau: Fehlerbehebung, kleine Änderung); `minor` (neues Tool oder Feature); `major` (Tool entfernt oder umbenannt, neues Pflichtfeld in `user_config`); `x.y.z` (feste Version; nie niedriger als die höchste Version im Log).
 - `--zone`: Zeitzone aus der `KONTEXT.md` der Werkbank (Zeile `**Zeitzone:** <Zone>`), z. B. `Europe/Berlin`. Pflicht; ohne `--zone` bricht das Skript ab. Gilt für die Zeitstempel im `auslieferungen.log`.
-- `--force`: baut trotz vergebener Version. Nur nach Freigabe (Pflicht 4).
-- `--register` (ohne `<name>` und Bump): baut nichts. Entpackt jedes Deliverable, prüft es (`tools/list`, 20 s) und schreibt das Register neu. Nur auf Auftrag des Brückenbauers (⚠ im Register, Register ohne Markerbereich). Rückmeldung: Zeile `✓ Register: …` aus der Ausgabe.
+- `--force`: baut trotz vergebener Version. Nur nach Freigabe (Pflicht 4). Folge: ein zweites, anderes Bundle mit derselben Versionsnummer und eine doppelte Log-Zeile; Claude erkennt es nicht als Update, eine installierte Fassung bleibt. Das Skript warnt mit `⚠ … (--force): gleiche Versionsnummer …`. Nur für einen Bau, der noch nie ausgeliefert wurde; sonst höher bumpen.
+- `--register --zone <Zone>` (ohne `<name>` und Bump): baut nichts; `--zone` ist auch hier Pflicht. Entpackt jedes Deliverable, prüft es (`tools/list`, 20 s) und schreibt das Register neu. Nur auf Auftrag des Brückenbauers (⚠ im Register, Register ohne Markerbereich). Rückmeldung: Zeile `✓ Register: …` aus der Ausgabe.
+- Netzfehler bei npm/npx meldet das Skript als `✗ Netz: <host> nicht erreichbar (<Code>, bei <Befehl>).` `<host>` ist die Seite für die Rückmeldung nach `umgebungen.md` § 4.
 
 Das Skript baut in einer Temp-Kopie: Quellen ins Temp-Verzeichnis spiegeln, Dev-Werkzeug dort installieren, kompilieren, 0-Dependencies-Guard, sauberes Staging (`dist/`, `package.json`, `manifest.json`, kein `node_modules`), mit `@anthropic-ai/mcpb` packen, Bundle entpacken und Smoke-Test (`initialize` + `tools/list` mit mindestens einem Tool, 20 s Timeout). Erst danach: Version schreiben, Deliverable ersetzen, Log-Zeile anhängen, Zeile im Register schreiben (nur zwischen den Markern `REGISTER:ANFANG`/`REGISTER:ENDE`; Text außerhalb bleibt). Temp-Verzeichnis wird auch bei Fehler entfernt. Im Konnektor-Ordner entsteht kein `node_modules`.
 
@@ -69,7 +70,7 @@ Das Bauskript ist der einzige Auslieferungsweg. Nie direkt `mcpb pack`. Smoke-Te
    - `src/tools/*.ts`: eine Datei pro Tool, Export eines `Tool`-Objekts (`{ definition, execute }`, Typ aus `../mcp.js`). HTTP mit eingebautem `fetch`.
    - `src/index.ts`: Tools importieren, in `serve({...})` registrieren, Version aus `package.json`.
    Code-Regeln: TypeScript strict, kein `any`, Dateien unter 200 Zeilen, Kommentare nur für das Warum. Keine neuen npm-Pakete; zuerst Builtins prüfen.
-4. **Bauen** (§ Bauen). Die leere Vorlage fällt im Smoke-Test durch.
+4. **Bauen** (§ Bauen) ohne Bau-Art: erster Bau ergibt `1.0.0`. Die leere Vorlage fällt im Smoke-Test durch.
 5. **Pfad und Version melden** (Pflicht 3).
 
 ## Erweiterung bestehender Konnektor
@@ -120,7 +121,7 @@ Beides gilt nur beim Bau über das Bauskript.
 }
 ```
 
-Nicht-sensible Felder (board_id, project_id, URLs): weitere `user_config`-Felder mit `"sensitive": false`, in `server.mcp_config.env` durchreichen. `title` und `description` jedes Felds in Alltagssprache; der Nutzer sieht sie bei der Installation.
+Je Angabe, die der Nutzer bei der Installation einträgt (Anzahl aus der Recherche), ein eigenes `user_config`-Feld, in der Reihenfolge der Schlüssel-Führung; zwei geheime Angaben (z. B. Trello: Schlüssel und Token) sind zwei Felder mit `"sensitive": true`. Nicht-sensible Felder (board_id, project_id, URLs): weitere `user_config`-Felder mit `"sensitive": false`, in `server.mcp_config.env` durchreichen. `title` und `description` jedes Felds in Alltagssprache; der Nutzer sieht sie bei der Installation.
 
 `package.json` muss ins Bundle (der Server liest seine Version daraus). Nicht in `.mcpbignore` aufnehmen.
 

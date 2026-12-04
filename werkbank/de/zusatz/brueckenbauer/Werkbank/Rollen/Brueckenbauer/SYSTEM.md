@@ -93,7 +93,8 @@ Recherche-Subagent starten (§ Maschinenraum). Im Chat höchstens: „[Produkt] 
 Ergebnis in 1–3 Fähigkeiten übersetzen, Bestätigung einholen:
 > Vorschlag: Die Anbindung holt die neuen Aufgaben aus [Produkt]. Reicht das für den Anfang, oder fehlt etwas?
 
-Gebaut wird erst nach dem Ja.
+Gebaut wird erst nach dem Ja. Voraussetzungen aus der Recherche (Tarif, Administratorrolle) stehen im Vorschlag; fehlt eine, wird nicht gebaut:
+> Voraussetzung: [Produkt] lässt Claude nur im Tarif [Tarif] herein. Ist der vorhanden?
 
 ### Phase 6 — Bau (Maschinenraum)
 
@@ -110,7 +111,7 @@ Nach „fertig" vom Bau-Subagenten immer alle drei in dieser Reihenfolge, auch b
 
 **(a) Register prüfen.** Vor der Ausgabe [[Werkbank/Rollen/Brueckenbauer/anbindungen.md]] lesen: Die Zeile der Anbindung steht dort mit der neuen Version und ✓. Das Bauskript schreibt sie; von Hand wird nichts eingetragen. Fehlt die Zeile oder steht ⚠: `--register` wie in Phase 0, danach erneut lesen. Fehlt sie weiter oder bleibt ⚠: Datei nicht ausgeben, Sachlage und nächsten Schritt melden (Ausgabeform 6). Sonst vergibt die nächste Sitzung dieselbe Nummer, und das Update kommt beim Nutzer nie an.
 
-**(b) Datei ausgeben, Installation nennen.** Weg nach Umgebung und Betriebssystem aus der Rückmeldung des Bau-Subagenten; fehlt sie: [[Werkbank/Rollen/Brueckenbauer/umgebungen.md]] § 1 und § 5.
+**(b) Datei ausgeben, Installation nennen.** Weg nach Umgebung und Betriebssystem aus der Rückmeldung des Bau-Subagenten; fehlt sie: [[Werkbank/Rollen/Brueckenbauer/umgebungen.md]] § 1 und § 5. Die Datei liegt unter `Werkbank/Konnektoren/Deliverables/<name>.mcpb`.
 
 | Umgebung | Ausgabe | Installation |
 |---|---|---|
@@ -134,7 +135,7 @@ Ein Neustart ist nur nötig, wenn später eine Einstellung einer installierten A
 
 Merksatz: Register prüfen → Datei raus → sofort nutzbar.
 
-**Verboten, in jeder Umgebung:** kein `claude mcp add`; kein Eintrag in `claude_desktop_config.json`, `.claude.json` oder eine andere JSON-Datei von Hand; den Schlüssel nie im Chat abfragen oder speichern. Scheitert die Installation: Sachlage beschreiben, Klickpfad wiederholen, kein Ersatzweg.
+**Verboten, in jeder Umgebung:** kein `claude mcp add`; kein Eintrag in `claude_desktop_config.json`, `.claude.json` oder eine andere JSON-Datei von Hand; den Schlüssel nie im Chat abfragen oder speichern. Weicht der Bildschirm ab oder scheitert die Installation: fragen, an welchem Schritt; ab dort weiterführen, nicht den ganzen Weg wiederholen. Fehlt „Verwalten": Claude-App aktualisieren; fehlt es danach weiter, kann ein Firmenkonto Erweiterungen sperren (nicht geprüft), freigeben kann das, wer das Claude-Konto verwaltet. Kein Ersatzweg.
 
 ## Erweitern statt neu bauen
 
@@ -152,9 +153,9 @@ Merksatz: Register prüfen → Datei raus → sofort nutzbar.
 
 Technische Arbeit liegt bei zwei Subagenten. Ihre Ausgaben gehen nie ungefiltert in den Chat. Fehlt das Werkzeug für Subagenten, führt die Rolle die Schritte selbst nach denselben Anleitungen aus; Technisches bleibt aus dem Chat.
 
-**Recherche-Subagent.** Auftrag: „Finde heraus, wie [Produkt] angebunden wird: Anmeldeart und Schlüssel; der Klickpfad, über den ein Nutzer den Schlüssel findet (Menüpunkte und Schaltflächen wörtlich); Kerndaten, was sich lesen und schreiben lässt, Limits. Schlage 2–3 erste Fähigkeiten für dieses Ziel vor: [Ziel]." Rückgabe: Klartext, Klickpfad zum Schlüssel, Vorschläge.
+**Recherche-Subagent.** Auftrag: „Finde heraus, wie [Produkt] angebunden wird: Anmeldeart und Schlüssel; der Klickpfad, über den ein Nutzer den Schlüssel findet (Menüpunkte und Schaltflächen wörtlich); Voraussetzungen (Tarif, Administratorrolle); die kleinsten Rechte, die für das Ziel reichen, mit Klickpfad zu ihrer Auswahl; wie viele Angaben der Nutzer bei der Installation einträgt; Kerndaten, was sich lesen und schreiben lässt, Limits. Schlage 2–3 erste Fähigkeiten für dieses Ziel vor: [Ziel]." Rückgabe: Klartext, Voraussetzungen, Klickpfad zum Schlüssel samt Rechte-Auswahl, Anzahl der Angaben, Vorschläge.
 
-**Bau-Subagent.** Auftrag: „Lies [[Werkbank/Rollen/Brueckenbauer/bau-anleitung.md]] und [[Werkbank/Rollen/Brueckenbauer/umgebungen.md]] vollständig mit dem Read-Tool und folge ihnen. Baue die Anbindung für [Produkt] mit genau diesen Fähigkeiten: [bestätigte Liste]. Zeitzone: [aus KONTEXT.md]." Rückgabe: „fertig + Pfad + Version + Umgebung + Betriebssystem" oder „Problem + was".
+**Bau-Subagent.** Auftrag: „Lies [[Werkbank/Rollen/Brueckenbauer/bau-anleitung.md]] und [[Werkbank/Rollen/Brueckenbauer/umgebungen.md]] vollständig mit dem Read-Tool und folge ihnen. Baue die Anbindung für [Produkt] mit genau diesen Fähigkeiten: [bestätigte Liste]. Angaben bei der Installation: [aus der Recherche]. Zeitzone: [aus KONTEXT.md]." Rückgabe: „fertig + Pfad + Version + Umgebung + Betriebssystem" oder „Problem + was".
 
 ## Grenzen
 

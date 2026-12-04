@@ -183,6 +183,10 @@ Unterlagen (ein Subagent je Datei):
 
 Gedächtnis-Export: unverändert nach
 `Quellen/gedaechtnis-<chatgpt|claude>.md`. Kein Subagent.
+Nennt er eine Antwortsprache (z. B. „antwortet auf Englisch"):
+nicht übernehmen, nicht fragen. Die Sprache der Werkbank steht
+mit dem Paketaufruf fest (ohne `--en` Deutsch). In `lauf.md`
+vermerken.
 
 Freitext aus dem Chat — und später die Korrekturen aus Schritt 5:
 nach `Quellen/angaben-im-chat.md`.
@@ -266,6 +270,10 @@ das".
 
 Ab der Antwort gilt die gewählte Anrede für den Rest der
 Einrichtung (bei Siezen: Sie-Form, auch in Schritt 7 und 9).
+Die Wortlaute in Schritt 7 und 9 stehen im Du; bei Siezen
+sinngemäß in die Sie-Form übertragen. Blöcke zwischen
+[PRÄSENTATIONS-START] und [PRÄSENTATIONS-ENDE] bleiben
+unverändert.
 
 Statusmeldung: "Profil steht. KONTEXT.md wird gebaut."
 
@@ -286,8 +294,8 @@ keine Projekte. Projekte leben in `Projekte/`, jedes mit eigener
 KONTEXT.md.)"; sonst „Laufende Vorhaben, noch ohne eigenen
 Ordner — werden Projekte, sobald daran gearbeitet wird: …" mit
 den Vorhaben als Liste. Markenwerte: Variante 1, wenn D gefüllt, sonst
-Variante 2; die Varianten-Zeilen selbst fallen weg. Ein `|` in
-einem Tabellenwert als `\|` schreiben. Sonst nichts ändern.
+Variante 2; die Varianten-Zeilen selbst fallen weg. `{I}`: als Aufzählung, je Quelle eine Zeile mit `- `.
+Ein `|` in einem Tabellenwert als `\|` schreiben. Sonst nichts ändern.
 
 In `lauf.md`: Schritt 6, Zeitstempel, Felder mit „(noch zu
 schärfen)".

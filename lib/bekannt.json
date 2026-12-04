@@ -1,4 +1,10 @@
 {
+ "00b9675044309e5122baa11c3aff47dd21493824c7bce04253a4fcc86c35b9ab": {
+  "sprache": "en",
+  "versionen": [
+   "v5.1"
+  ]
+ },
  "01b33952cf85871d1f8c6b2b936f97767ee78a16894450487bcadd349580b92f": {
   "sprache": "de",
   "versionen": [
@@ -136,6 +142,12 @@
    "v5.0"
   ]
  },
+ "21169435295a21a4694c0be70a2193d4540a8ae061c0f191e67febef0de8d244": {
+  "sprache": "de",
+  "versionen": [
+   "v5.1"
+  ]
+ },
  "217a1fe6c409d106289b63029e34fce287c5422664bae045a8633ce23ead7317": {
   "sprache": "de",
   "versionen": [
@@ -180,6 +192,12 @@
   "sprache": "en",
   "versionen": [
    "v5.0"
+  ]
+ },
+ "2b36a71e0650f71748383271af6112defedfe2e0fc87cd5cf3762b5d93f9e5a9": {
+  "sprache": "de",
+  "versionen": [
+   "v5.1"
   ]
  },
  "2dbbc99066166d73e21f90ecf75148ae1e8e751789e01ef1c6184ae89c2adfb8": {
@@ -262,6 +280,12 @@
    "v5.0"
   ]
  },
+ "3b597312192acde52597b7f61c315bba0f53c281beb35b740e2677a1e7286e39": {
+  "sprache": "en",
+  "versionen": [
+   "v5.1"
+  ]
+ },
  "3ef12170316496c35744a1d15c8cd06ad063e151fd82df3e0b463020c6d18f48": {
   "sprache": "en",
   "versionen": [
@@ -319,6 +343,12 @@
   "sprache": "de",
   "versionen": [
    "v1.0"
+  ]
+ },
+ "533380e765abe957b41a8055928208ca482984d5e393dc7a12dcd5e187e568db": {
+  "sprache": "de",
+  "versionen": [
+   "v5.1"
   ]
  },
  "53d5f1e6da4646d4a22402f4a48e9b7f87072a5622dcd90930e409f22e45d192": {
@@ -423,6 +453,12 @@
    "v5.0"
   ]
  },
+ "6a359eb745ba10ed2669bbc419e509243b1f178c3d396716f7e5c6bd654de927": {
+  "sprache": "de",
+  "versionen": [
+   "v5.1"
+  ]
+ },
  "6bbafdf105508bad0618744e2dc724e59452bf889038ab469965310fa976b13b": {
   "sprache": "de",
   "versionen": [
@@ -439,6 +475,12 @@
   "sprache": "en",
   "versionen": [
    "v3.1"
+  ]
+ },
+ "7352220c6ae787f66f4f634e5c979e1685f07387654eb0523f527c502b811918": {
+  "sprache": "en",
+  "versionen": [
+   "v5.1"
   ]
  },
  "744c1246e1614d5aa94001dfd96f128758d0fa408cb289791b6ac50fd9e2db9c": {
@@ -567,6 +609,12 @@
    "v1.4"
   ]
  },
+ "8f2260bc7e4e360442ee8023488ad2794f44aebcf4e3efc4aedf354aa9de1310": {
+  "sprache": "en",
+  "versionen": [
+   "v5.1"
+  ]
+ },
  "9002aa402cd157fbd308fcb7672cf282348273c418a2ae5c47d7b46b104fe084": {
   "sprache": "de",
   "versionen": [
@@ -620,6 +668,12 @@
   "versionen": [
    "v3.3",
    "v3.4"
+  ]
+ },
+ "96126b831d0d22c4570907c2c32e0fb021cfcced5db354c46602426da2a00918": {
+  "sprache": "de",
+  "versionen": [
+   "v5.1"
   ]
  },
  "a15ae556e0ff03fd44de6f5f78b279f367abf7abd903dc3d87b2522c9d6e3545": {
@@ -726,6 +780,12 @@
   ]
  },
  "b4c0e1433b8965d2d41797ad8dc0a2631c68200218ea96b27311f1df5ac3c0ca": {
+  "sprache": "de",
+  "versionen": [
+   "v5.1"
+  ]
+ },
+ "b4fc2ee0a2eb92dbede93d6988f420906b38d65623be6a68e3f4548b9ac652fb": {
   "sprache": "de",
   "versionen": [
    "v5.1"
@@ -972,6 +1032,12 @@
    "v2.1",
    "v2.2",
    "v2.3"
+  ]
+ },
+ "ede14af111e5e3274e703e7b6eb632d9660cf1b14cc4812ea3e42981ef2fb791": {
+  "sprache": "en",
+  "versionen": [
+   "v5.1"
   ]
  },
  "f22e9cf9db6ce86ecf1c1ed32d65ad2c08a4d635c76a98efbd737468d15fb133": {

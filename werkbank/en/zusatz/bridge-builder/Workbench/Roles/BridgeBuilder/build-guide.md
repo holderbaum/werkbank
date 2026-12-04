@@ -26,7 +26,7 @@ Read and work through [[Workbench/Roles/BridgeBuilder/environments.md]]: determi
 
 **1 — Build it yourself.** With the build script (§ Building). Never ask someone else to build. If a prerequisite is missing, it is set up per `environments.md`.
 
-**2 — Bump the version.** The build script raises the version (default `patch`, `minor` for a new tool or feature) and writes it to `manifest.json` and `package.json` only after a passed smoke test. Claude Desktop recognizes updates only by the version number. No bump by hand.
+**2 — Bump the version.** The build script raises the version (default `patch`, `minor` for a new tool or feature) and writes it to `manifest.json` and `package.json` only after a passed smoke test. Claude Desktop recognizes updates only by the version number. No bump by hand. First build of a new connector (no log entry, no deliverable): call without a build type; the version stays `1.0.0` from the template, output `… v1.0.0 (first build)`.
 
 **3 — Report path and version.** Result: `Workbench/Connectors/Deliverables/<name>.mcpb` (file name without version, every build replaces the file). Report to the Bridge Builder:
 - `done — path: <absolute path to the .mcpb> — version: <X.Y.Z> — environment: <Cowork|Code> — operating system: <win32|darwin|linux|unknown>`
@@ -34,7 +34,7 @@ Read and work through [[Workbench/Roles/BridgeBuilder/environments.md]]: determi
 
 Output to the user and the installation route are handled by the Bridge Builder. The row in the register ([[Workbench/Roles/BridgeBuilder/connections.md]]) is written by the build script; enter nothing by hand.
 
-**4 — Never build on a taken version.** The build script keeps `deliveries.log` per connector (lines `YYYY-MM-DD HH:MM vX.Y.Z`) and refuses the build if the target version is listed there. It writes to the log only after a passed smoke test. A stop is a finding, not a script error: an earlier build was not written back. Then set `manifest.json` and `package.json` to the highest version in the log and build again. `--force` only after explicit approval by the Bridge Builder. Always report the final version; the build script enters it in the register.
+**4 — Never build on a taken version.** The build script keeps `deliveries.log` per connector (lines `YYYY-MM-DD HH:MM vX.Y.Z`) and refuses the build if the target version is listed there. It writes to the log only after a passed smoke test. A stop is a finding, not a script error: an earlier build was not written back. Then set `manifest.json` and `package.json` to the highest version in the log and build again. `--force` only after explicit approval by the Bridge Builder; consequence see § Building. Always report the final version; the build script enters it in the register.
 
 Restart rule: installing or updating an `.mcpb` is active immediately, including the key asked for during installation. Only a later change of the settings (key, target folder, IDs) needs a restart of Claude Desktop; that is why the error message in `config.ts` names the restart.
 
@@ -43,14 +43,15 @@ Restart rule: installing or updating an `.mcpb` is active immediately, including
 Call from the workbench root:
 
 ```
-node Workbench/Connectors/bin/build-bundle.js <name> [patch|minor] --zone <Zone>
+node Workbench/Connectors/bin/build-bundle.js <name> [patch|minor|major|x.y.z] --zone <Zone>
 ```
 
 - `<name>`: folder name of the connector under `Workbench/Connectors/`.
-- `patch` is the default; `minor` for a new tool or feature.
+- Build type: `patch` (default except for the first build: bug fix, small change); `minor` (new tool or feature); `major` (tool removed or renamed, new required field in `user_config`); `x.y.z` (fixed version; never lower than the highest version in the log).
 - `--zone`: time zone from the workbench `CONTEXT.md` (line `**Time zone:** <Zone>`), e.g. `Europe/Berlin`. Required; without `--zone` the script aborts. Applies to the timestamps in `deliveries.log`.
-- `--force`: builds despite a taken version. Only after approval (duty 4).
-- `--register` (without `<name>` and bump): builds nothing. Unpacks every deliverable, checks it (`tools/list`, 20 s) and rewrites the register. Only when the Bridge Builder asks for it (⚠ in the register, register without marker section). Report: the line `✓ Register: …` from the output.
+- `--force`: builds despite a taken version. Only after approval (duty 4). Consequence: a second, different bundle with the same version number and a duplicate log line; Claude does not recognize it as an update, an installed version stays. The script warns with `⚠ … (--force): same version number …`. Only for a build that was never delivered; otherwise bump higher.
+- `--register --zone <Zone>` (without `<name>` and bump): builds nothing; `--zone` is required here too. Unpacks every deliverable, checks it (`tools/list`, 20 s) and rewrites the register. Only when the Bridge Builder asks for it (⚠ in the register, register without marker section). Report: the line `✓ Register: …` from the output.
+- The script reports network errors during npm/npx as `✗ Network: <host> not reachable (<code>, during <command>).` `<host>` is the site for the report per `environments.md` § 4.
 
 The script builds in a temp copy: mirror sources into the temp directory, install dev tooling there, compile, 0-dependencies guard, clean staging (`dist/`, `package.json`, `manifest.json`, no `node_modules`), pack with `@anthropic-ai/mcpb`, unpack the bundle and smoke test (`initialize` + `tools/list` with at least one tool, 20 s timeout). Only then: write the version, replace the deliverable, append the log line, write the row in the register (only between the markers `REGISTER:START`/`REGISTER:END`; text outside stays). The temp directory is removed even on error. No `node_modules` is created in the connector folder.
 
@@ -69,7 +70,7 @@ The build script is the only delivery route. Never `mcpb pack` directly. Smoke t
    - `src/tools/*.ts`: one file per tool, exporting a `Tool` object (`{ definition, execute }`, type from `../mcp.js`). HTTP with the built-in `fetch`.
    - `src/index.ts`: import tools, register them in `serve({...})`, version from `package.json`.
    Code rules: TypeScript strict, no `any`, files under 200 lines, comments only for the why. No new npm packages; check built-ins first.
-4. **Build** (§ Building). The empty template fails the smoke test.
+4. **Build** (§ Building) without a build type: the first build gives `1.0.0`. The empty template fails the smoke test.
 5. **Report path and version** (duty 3).
 
 ## Extending an existing connector
@@ -120,7 +121,7 @@ Both hold only when building via the build script.
 }
 ```
 
-Non-sensitive fields (board_id, project_id, URLs): further `user_config` fields with `"sensitive": false`, passed through in `server.mcp_config.env`. `title` and `description` of every field in everyday language; the user sees them during installation.
+One `user_config` field per entry the user makes during installation (number from the research), in the order of the key guidance; two secret entries (e.g. Trello: key and token) are two fields with `"sensitive": true`. Non-sensitive fields (board_id, project_id, URLs): further `user_config` fields with `"sensitive": false`, passed through in `server.mcp_config.env`. `title` and `description` of every field in everyday language; the user sees them during installation.
 
 `package.json` must go into the bundle (the server reads its version from it). Do not add it to `.mcpbignore`.
 

@@ -47,6 +47,7 @@ for (const [sprache, args, kontext, pfade] of [
   const r2 = run(args, tmp);
   assert.notStrictEqual(r2.status, 0);
   assert.match(r2.stderr, /update/);
+  assert.match(r2.stderr, /nicht auf dem Stand|not on the level/, sprache + ': Abbruch nennt den Stand nicht (C13)');
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
@@ -153,9 +154,18 @@ for (const [sprache, z] of Object.entries(ZUSATZ)) {
   const r2 = run(z.befehl, tmp);
   assert.notStrictEqual(r2.status, 0, t('zweiter Aufruf'));
   assert.match(r2.stderr, /update/, t(r2.stderr));
+  assert.match(r2.stderr, /nichts zu tun|nothing to do/, t('Rolle da, Werkbank aktuell (C13): ' + r2.stderr));
   assert.deepStrictEqual(alle(tmp), liste, t('zweiter Aufruf hat geschrieben'));
   // Update in einer Werkbank mit aktueller Rolle: nichts zu tun
-  assert.match(run(['update'], tmp).stdout, /Auf dem aktuellen Stand|Up to date/, t('Update nach rolle'));
+  const aktuell = run(['update'], tmp);
+  assert.match(aktuell.stdout, /Auf dem aktuellen Stand|Up to date/, t('Update nach rolle'));
+  assert.match(aktuell.stdout, /nichts zu tun|nothing to do/, t('aktuell (C13): ' + aktuell.stdout));
+  assert.match(run(['update', sprache === 'en' ? '--check' : '--pruefen'], tmp).stdout, /nichts zu tun|nothing to do/, t('--pruefen aktuell (C13)'));
+  // Einrichten in einer aktuellen Werkbank: Abbruch nennt den Stand (C13)
+  const doppelt = run(z.args, tmp);
+  assert.notStrictEqual(doppelt.status, 0, t('Einrichten in Werkbank'));
+  assert.match(doppelt.stderr, /nichts zu tun|nothing to do/, t(doppelt.stderr));
+  assert.deepStrictEqual(alle(tmp), liste, t('Einrichten in Werkbank hat geschrieben'));
 
   // Ohne Namen, unbekannter Name: Liste, Exit ≠ 0
   for (const args of [[z.befehl[0]], [z.befehl[0], 'gibtsnicht']]) {
@@ -172,13 +182,16 @@ for (const [sprache, z] of Object.entries(ZUSATZ)) {
   const e2 = run(z.befehl, alt);
   assert.notStrictEqual(e2.status, 0, t('E2'));
   assert.match(e2.stderr, /Zuerst die Werkbank updaten|Update the workbench first/, t(e2.stderr));
+  assert.match(e2.stderr, /vorher den Nutzer fragen|ask the user first/, t('E2: Freigabe (C13) ' + e2.stderr));
   assert.ok(!fs.existsSync(path.join(alt, z.rolle)), t('E2 hat geschrieben'));
   // Register mit Nutzereinträgen bleibt byteweise gleich (Rollen-Ordner existiert → Abbruch, E3)
   fs.writeFileSync(path.join(alt, z.paket), 'holderbaum-werkbank ' + require('../package.json').version + '\n');
   fs.mkdirSync(path.join(alt, z.rolle), { recursive: true });
   const register = path.join(alt, z.rolle, z.dateien[4]);
   fs.writeFileSync(register, '# Eigenes Register\n\n| Programm |\n|---|\n| Trello |\n');
-  assert.notStrictEqual(run(z.befehl, alt).status, 0, t('Register: Abbruch erwartet'));
+  const rd = run(z.befehl, alt);
+  assert.notStrictEqual(rd.status, 0, t('Register: Abbruch erwartet'));
+  assert.match(rd.stderr, /nicht auf dem Stand|not on the level/, t('Rolle da, Werkbank nicht aktuell (C13): ' + rd.stderr));
   assert.strictEqual(lies(register), '# Eigenes Register\n\n| Programm |\n|---|\n| Trello |\n', t('Register verändert'));
   // Kein Schreibrecht (nicht als root, nicht unter Windows)
   if (process.platform !== 'win32' && !(process.getuid && process.getuid() === 0)) {
@@ -203,7 +216,8 @@ for (const [sprache, z] of Object.entries(ZUSATZ)) {
       t(rel + ': Versionszeile (' + name + ')'));
     assert.strictEqual(text.split('\n').pop(), z.marker, t(rel + ': Abschlussmarker'));
   }
-  const system = lies(path.join(q, z.rolle, 'SYSTEM.md'));
+  // Budget in Zeichen des Inhalts: Ein CRLF-Checkout (Windows) zählt sonst jedes Zeilenende doppelt.
+  const system = lies(path.join(q, z.rolle, 'SYSTEM.md')).replace(/\r\n/g, '\n');
   assert.ok([...system].length < 12000, t('SYSTEM.md hat ' + [...system].length + ' Zeichen (< 12000)'));
   // Ich-Form, „wir“ und Beziehungsgesten: Zitate („…“, "…") und Code ausgenommen
   const ICH = sprache === 'de' ? /\b(ich|mich|mir|mein|meine|meinen|meinem|meiner|wir|uns|unser|unsere|unseren)\b/i : /\b(I|me|my|we|us|our)\b/;
@@ -241,5 +255,49 @@ for (const [sprache, z] of Object.entries(ZUSATZ)) {
   assert.notStrictEqual(k.status, 0);
   assert.match(k.stderr, /Keine Werkbank gefunden \/ no workbench found/, k.stderr);
   for (const s of [/Cowork: Ordner verbinden; Claude Code/, /Cowork: connect the folder; Claude Code/]) assert.match(k.stderr, s);
+}
+// Mehrere verbundene Werkbänke: Rückfrage, nichts ausgeführt, Exit ≠ 0 (C13)
+{
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-mehrere-'));
+  for (const n of ['A', 'B']) {
+    fs.mkdirSync(path.join(home, 'mnt', n), { recursive: true });
+    assert.strictEqual(run([], path.join(home, 'mnt', n)).status, 0);
+    fs.writeFileSync(path.join(home, 'mnt', n, 'KONTEXT.md'), '# Werkbank ' + n + '\n');
+  }
+  const vorher = alle(home);
+  const leer = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-mehrere-cwd-'));
+  for (const args of [['rolle', 'brueckenbauer'], ['role', 'bridge-builder'], ['update'], ['pruefen']]) {
+    const m = spawnSync('node', [bin, ...args], { cwd: leer, encoding: 'utf8', env: { ...process.env, HOME: home } });
+    assert.strictEqual(m.status, 1, 'Mehrere Werkbänke, ' + args.join(' ') + ': Exit ' + m.status);
+    assert.match(m.stderr, /Mehrere Werkbänke verbunden/, m.stderr);
+  }
+  assert.deepStrictEqual(alle(home), vorher, 'Mehrere Werkbänke: geschrieben');
+  fs.rmSync(home, { recursive: true, force: true });
+  fs.rmSync(leer, { recursive: true, force: true });
+}
+
+// Kanal: Eine Vorabfassung (Version mit Bindestrich) nennt in keiner Meldung @latest, ein Release nie @next (C17)
+{
+  const falsch = require('../package.json').version.includes('-') ? 'holderbaum-werkbank@latest' : 'holderbaum-werkbank@next';
+  const leer = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-kanal-'));
+  const de = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-kanal-de-'));
+  const en = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-kanal-en-'));
+  assert.strictEqual(run([], de).status, 0);
+  assert.strictEqual(run(['--en'], en).status, 0);
+  fs.writeFileSync(path.join(de, 'KONTEXT.md'), '# K\n');
+  fs.writeFileSync(path.join(en, 'CONTEXT.md'), '# C\n');
+  // älterer Paketvermerk: update --pruefen zeigt den Befund mit Aufruf zum Einspielen
+  fs.writeFileSync(path.join(de, 'Werkbank/version.txt'), 'holderbaum-werkbank 5.0.3\n');
+  fs.writeFileSync(path.join(en, 'Workbench/version.txt'), 'holderbaum-werkbank 5.0.3\n');
+  const faelle = [[['--help'], leer], [['--help', '--en'], leer], [['update', '--pruefen'], de], [['update', '--check'], en],
+    [[], de], [['--en'], en], [['rolle'], de], [['role', 'gibtsnicht'], en], [['gibtsnicht'], leer], [['update', '--dir', leer], leer],
+    [['rolle', 'brueckenbauer', '--dir', leer], leer], [['rolle', 'brueckenbauer'], de], [['role', 'bridge-builder'], en]];
+  for (const [args, cwd] of faelle) {
+    const k = run(args, cwd);
+    const t = k.stdout + k.stderr;
+    assert.match(t, /holderbaum-werkbank@/, 'Kanal ' + args.join(' ') + ': kein Paketaufruf\n' + t);
+    assert.ok(!t.includes(falsch), 'Kanal ' + args.join(' ') + ': ' + falsch + '\n' + t);
+  }
+  for (const d of [leer, de, en]) fs.rmSync(d, { recursive: true, force: true });
 }
 console.log('smoke: ok');

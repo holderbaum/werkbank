@@ -29,6 +29,10 @@ Windows: Kein Git Bash nachinstallieren. Ist das Shell-Werkzeug selbst `cmd.exe`
 
 Jeder Shell-Aufruf kann eine neue Sitzung sein. Nach einer Node-Einrichtung in jedem Aufruf den PATH setzen (§ 3) oder Node mit vollem Pfad aufrufen.
 
+Windows-Pfade:
+- **Leerzeichen im Pfad** (z. B. `OneDrive - Firma`, Nutzername mit Leerzeichen): Pfad immer in Anführungszeichen, in PowerShell `'<Pfad>'` (bleibt frei von `"`, siehe oben), in `cmd.exe` und Git Bash `"<Pfad>"`. Der Bauaufruf aus dem Werkbank-Root mit relativem Pfad braucht keine.
+- **OneDrive:** Liegt die Werkbank in einem OneDrive-Ordner, können Dateien „nur online verfügbar" sein, und die Synchronisierung sperrt Dateien kurz (`EBUSY`, `EPERM` beim Ersetzen der `.mcpb`, beim Log oder beim Register). Dann den Bau einmal wiederholen; bleibt der Fehler: Rückmeldung `Problem — OneDrive sperrt <Datei> — Umgebung: Code`. Tipp, den der Brückenbauer weitergibt: im Explorer per Rechtsklick auf den Werkbank-Ordner „Immer auf diesem Gerät beibehalten" wählen (Wortlaut nicht geprüft).
+
 ## 3. Node
 
 Prüfen: `node --version`. Hauptversion 18 oder höher → weiter mit § 4. Sonst einrichten, ohne Adminrechte, ins Benutzerverzeichnis. Version: LTS 22 (`https://nodejs.org/dist/latest-v22.x/`), Prüfsumme aus `SHASUMS256.txt` derselben Quelle.
@@ -65,6 +69,7 @@ node --version
 - Nutzer-PATH nur über `[Environment]::SetEnvironmentVariable(..., 'User')`, nicht `setx` (kürzt auf 1024 Zeichen).
 - PATH zusätzlich im laufenden Prozess setzen (`$env:Path`, letzte Zeilen); in späteren Aufrufen wiederholen: `$env:Path = "$env:LOCALAPPDATA\Programs\node;$env:Path"`.
 - npm und npx unter Windows als `npm.cmd` und `npx.cmd` aufrufen. `npm` allein startet in PowerShell `npm.ps1`, das die Ausführungsrichtlinie blockieren kann.
+- Die Ausführungsrichtlinie gilt nur für `.ps1`-Dateien (deshalb `-ExecutionPolicy Bypass` bei `-File`, § 2). Befehle, die direkt in PowerShell oder über `-Command` laufen, auch der Block oben, betrifft sie nicht.
 - Shell `cmd.exe` oder Git Bash: `$env:Path` gilt nur im PowerShell-Aufruf. Dort in jedem Aufruf vorher `set "PATH=%LOCALAPPDATA%\Programs\node;%PATH%"` (`cmd.exe`) bzw. `export PATH="$(cygpath -u "$LOCALAPPDATA")/Programs/node:$PATH"` (Git Bash).
 
 **macOS und Linux** (Ziel `~/.local/node`):

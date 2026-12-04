@@ -38,6 +38,10 @@ SCHRITT A — EIGENE ÄNDERUNGEN AN WERKZEUG-DATEIEN
 
 {GEAENDERT}
 
+Stehen oben EIGENE FASSUNGEN und darunter „Sonst keine eigenen
+Änderungen": Die eigenen Fassungen bleiben; der Satz gilt für
+alle übrigen Werkzeug-Dateien.
+
 Ausnahme FORMAT.md — nur, wenn in der Liste der angepassten
 Dateien oben eine FORMAT.md steht, sonst diesen Absatz
 überspringen: Eigene Zeilen aus einer alten FORMAT.md kommen
@@ -81,7 +85,9 @@ Wird angeglichen (nur, was abweicht):
  6. Rollen-Index: Sparringpartner-Zeile wie in der Vorlage.
  7. „## Workflows" (früher „## Aufgaben") mit der Zeile
     „Werkbank-Update"; ein Leer-Hinweis „(Noch keine …)" wird zur
-    Tabelle.
+    Tabelle. Stehen „Werkbank updaten" oder „Werkbank-Update" noch
+    als Trigger in einer anderen Zeile (z. B. Sparringpartner im
+    Rollen-Index): dort streichen, zuständig ist der Workflow.
  8. „## Verzeichnisstruktur" passend zu den Ordnern, die es gibt.
  9. „## Für Agenten" wie in der Vorlage; eigene Ergänzungen dort
     bleiben.
@@ -124,11 +130,23 @@ aus `alt/` noch da? Fehlt etwas → wieder einfügen.
 
 {UMZUG_HINWEIS}
 
+Hat das Paket Ordner umbenannt (Befund), gilt auch im Modus
+ERGÄNZEN: alte Ordnernamen in der KONTEXT.md auf die neuen setzen,
+auch in Codeblöcken (z. B. § Verzeichnisstruktur); sonst nichts
+daran ändern. Steht die Zeile der Werkbank-Regel danach schon im
+Regel-Index, bleibt sie stehen.
+
 ================================================================
 SCHRITT C — WAS DER NUTZER SELBST TUN MUSS
 ================================================================
 
 {ANWEISUNGEN}
+
+Projektanweisung heißt: die Anweisungen des Cowork-Projekts
+(Seitenleiste des Projekts → Anweisungen). Die `CLAUDE.md` eines
+verbundenen Ordners steht zwar im Kontext, ist aber keine
+Projektanweisung und zählt bei der Prüfung oben nicht. Ist keine
+Projektanweisung zu erkennen: wie „fehlt" behandeln.
 
 Ist oben etwas zu tun: in einem Satz Alltagssprache erklären, die
 Zeile oder den Block zeigen, den Weg nennen, auf die Antwort des Nutzers warten — „erledigt",
@@ -156,6 +174,11 @@ Dateinamen und Pfade:
   über dich und dein Unternehmen in der Werkbank steht, erhalten
   sind — und falls in Schritt A eigene Ergänzungen übernommen
   wurden, in einem Satz, was daraus geworden ist.
+- Hat Schritt A eine Rolle als eigene Fassung gemeldet, auch eine
+  Zusatzrolle wie den Brückenbauer: „Dein eigener [Rolle] bleibt,
+  wie er ist." Für diese Rolle keine Version und keinen
+  Versionssprung nennen, auch wenn der Befund einen zeigt; neu
+  angelegte Dateien daneben nicht erwähnen.
 - „Rückgängig machen geht jederzeit: 'Update rückgängig
   machen'."
 

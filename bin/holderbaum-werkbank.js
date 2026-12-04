@@ -75,11 +75,12 @@ const UMZUG_VORLAGE_EN = [['Workbench/Connectors/_vorlage/', 'Workbench/Connecto
 
 // ---------------------------------------------------------------- Hilfen
 
+// Jede Ausgabe läuft über kanal(): In einer Vorabfassung nennt keine Meldung `@latest` (C17).
 function abbruch(text) {
-  process.stderr.write('\nholderbaum-werkbank: ' + text + '\n\n');
+  process.stderr.write('\nholderbaum-werkbank: ' + kanal(text) + '\n\n');
   process.exit(1);
 }
-const aus = (t) => process.stdout.write(t + '\n');
+const aus = (t) => process.stdout.write(kanal(t) + '\n');
 const ex = (p) => fs.existsSync(p);
 const lies = (p) => fs.readFileSync(p, 'utf8');
 // Vorabfassung (Version mit Bindestrich) liegt auf npm unter `next`, nicht `latest`.
@@ -311,10 +312,12 @@ function pruefeWerkbank(ziel, sprache) {
 // Prüfsumme gegen die Paketquelle. Eigene Fassungen zählen nicht.
 function pruefeZusatz(ziel, sprache, name, nur) {
   const fehler = [];
+  const rolle = ZUSATZ[name].rolle[sprache] + '/';
+  const rolleEigen = eigeneFassung(ziel, rolle + 'SYSTEM.md'); // eigene Rolle: ihre Begleitdateien zählen nicht
   for (const rel of zusatzZiele(ziel, sprache, name)) {
     if (nur && !nur.includes(rel)) continue;
     const p = path.join(ziel, rel);
-    if (eigeneFassung(ziel, rel)) continue;
+    if (eigeneFassung(ziel, rel) || (rolleEigen && rel.startsWith(rolle))) continue;
     if (!ex(p)) { fehler.push(rel + ': fehlt'); continue; }
     const quelle = zusatzQuellText(sprache, name, rel);
     const ok = vollstaendig(quelle) ? vollstaendig(lies(p)) : pruefsumme(lies(p)) === pruefsumme(quelle);
@@ -374,8 +377,8 @@ function befehlEinrichten(args) {
   beschreibbar(ziel);
   for (const k of ['KONTEXT.md', 'CONTEXT.md']) {
     if (ex(path.join(ziel, k))) {
-      abbruch(sprache === 'en' ? 'A workbench already exists here (' + k + ' present).\nUpdate: npx holderbaum-werkbank@latest update'
-        : 'Hier ist schon eine Werkbank (' + k + ' vorhanden).\nAktualisieren: npx holderbaum-werkbank@latest update');
+      const b = befund(ziel, args);
+      abbruch(TEXTE[b.sprache].schonDa(k, b.aktuell));
     }
   }
   for (const d of [s.regeln, s.rollen, s.workflows, s.protokolle, s.projekte, ...s.quellen]) {
@@ -492,10 +495,12 @@ function befund(ziel, args) {
     const p = path.join(ziel, rel);
     return eigen.includes(rel) || (ex(p) && norm(lies(p)) === norm(lies(path.join(vorlage(sprache), rel))));
   }) && zusatz.every((z) => z.aktuell);
-  // Gewachsene Werkbank: KONTEXT nur ergänzen, nicht umbauen.
+  // Gewachsene Werkbank: KONTEXT nur ergänzen, nicht umbauen. Die Werkbank-Regel zählt an ihrem Ort nach dem
+  // Struktur-Umzug (EN v3.0: `Werkbank/Regeln/werkbank.md` → `Workbench/Rules/workbench.md`, C11).
   const regel = sprache === 'en' ? 'Workbench/Rules/workbench.md' : 'Werkbank/Regeln/werkbank.md';
-  const gewachsen = [...kontext].length > BUDGET.kontext || eigen.length > 0 || !ex(path.join(ziel, regel));
-  return { ziel, kontextName, version, herkunft, sprache, gefunden, umzug, umzugVorlage, aktuell, eigen, gewachsen, paket, zusatz, regelFehlt: !ex(path.join(ziel, regel)) };
+  const regelDa = ex(path.join(ziel, regel)) || (umzug === UMZUG_EN && ex(path.join(ziel, 'Werkbank/Regeln/werkbank.md')));
+  const gewachsen = [...kontext].length > BUDGET.kontext || eigen.length > 0 || !regelDa;
+  return { ziel, kontextName, version, herkunft, sprache, gefunden, umzug, umzugVorlage, aktuell, eigen, gewachsen, paket, zusatz, regel, regelFehlt: !regelDa };
 }
 
 // Befund einer vorhandenen Zusatzrolle: welche Dateien aktuell, ausgeliefert (v1.x), verändert oder
@@ -528,9 +533,14 @@ function zusatzBefund(ziel, sprache, name, umzug = []) {
     const m = norm(lies(path.join(ziel, sys))).split('\n').slice(0, 8).join('\n').match(/\((v\d+\.\d+)\)|· (v\d+\.\d+)\b/);
     if (m) version = m[1] || m[2];
   }
-  const aktuell = umzug.length === 0 && ziele.every((rel) => eigen.includes(rel) || (gefunden.find((g) => g.rel === rel) || {}).aktuell);
-  const ersetzt = ziele.filter((rel) => !eigen.includes(rel) && !(gefunden.find((g) => g.rel === rel) || {}).aktuell);
-  return { name, version, bau, ziele, gefunden, eigen, aktuell, ersetzt, rolleErsetzt: ersetzt.some((r) => r.startsWith(z.rolle[sprache] + '/')) };
+  // Eigene Fassung der Rolle (SYSTEM.md): Die Rolle bleibt als Ganzes, wie sie ist — keine Begleitdatei wird
+  // ersetzt oder neu daneben gelegt (die eigene SYSTEM.md lädt sie nicht); neue Fassungen nur zur Ansicht unter neu/.
+  const rolleEigen = eigen.includes(sys);
+  const bleibt = (rel) => eigen.includes(rel) || (rolleEigen && rel.startsWith(z.rolle[sprache] + '/'));
+  const aktuell = umzug.length === 0 && ziele.every((rel) => bleibt(rel) || (gefunden.find((g) => g.rel === rel) || {}).aktuell);
+  const ersetzt = ziele.filter((rel) => !bleibt(rel) && !(gefunden.find((g) => g.rel === rel) || {}).aktuell);
+  return { name, version, bau, ziele, gefunden, eigen, aktuell, ersetzt, rolleEigen, bleibt,
+    rolleErsetzt: ersetzt.some((r) => r.startsWith(z.rolle[sprache] + '/')) };
 }
 
 function zusatzText(z, sprache) {
@@ -538,7 +548,8 @@ function zusatzText(z, sprache) {
   const titel = ZUSATZ[z.name].titel[sprache];
   const unbekannt = en ? 'unknown' : 'unbekannt';
   const zeilen = [];
-  if (z.aktuell) zeilen.push(titel + ': ' + VERSION + (en ? ' (up to date)' : ' (aktuell)'));
+  if (z.rolleEigen) zeilen.push(titel + ': ' + (z.version || unbekannt) + (en ? ', own version stays, nothing changed' : ', eigene Fassung bleibt, nichts geändert'));
+  else if (z.aktuell) zeilen.push(titel + ': ' + VERSION + (en ? ' (up to date)' : ' (aktuell)'));
   else if (z.rolleErsetzt) zeilen.push(titel + ': ' + (z.version || unbekannt) + ' → ' + VERSION);
   else zeilen.push(titel + ': ' + (z.version || unbekannt) + (en ? ', role not replaced' : ', Rolle nicht ersetzt'));
   if (z.eigen.length) {
@@ -608,10 +619,32 @@ function verweiseUmschreiben(ziel, umzug, s) {
     const alt = lies(p);
     let neu = alt;
     for (const [von, nach] of umzug) neu = neu.split(von).join(nach);
+    neu = baumUmschreiben(neu, umzug);
     if (umzug === UMZUG_EN) neu = neu.replace(/KONTEXT\.md/g, 'CONTEXT.md');
     if (neu !== alt) { fs.writeFileSync(p, neu); anzahl++; }
   }
   return anzahl;
+}
+
+// Verzeichnisbäume in Codeblöcken (``` oder 4 Leerzeichen eingerückt): Dort steht ein Ordner ohne seinen
+// Elternpfad (`  Regeln/`). Der erste Name einer Zeile wird umbenannt, wenn er der letzte Teil eines umgezogenen
+// Ordners ist; die Spalte danach bleibt, wo Platz ist (C11).
+function baumUmschreiben(text, umzug) {
+  const namen = umzug.filter(([von]) => von.endsWith('/'))
+    .map(([von, nach]) => [path.posix.basename(von), path.posix.basename(nach)]).filter(([a, b]) => a !== b);
+  if (!namen.length) return text;
+  let zaun = false;
+  return text.split('\n').map((zeile) => {
+    if (/^\s*(```|~~~)/.test(zeile)) { zaun = !zaun; return zeile; }
+    if (!zaun && !/^( {4}|\t)/.test(zeile)) return zeile;
+    for (const [a, b] of namen) {
+      const m = zeile.match(new RegExp('^([\\s│├└─|`*+-]*)' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/( *)'));
+      if (!m) continue;
+      const luecke = m[2].length ? ' '.repeat(Math.max(1, m[2].length - (b.length - a.length))) : '';
+      return m[1] + b + '/' + luecke + zeile.slice(m[0].length);
+    }
+    return zeile;
+  }).join('\n');
 }
 
 // Dateien, die ein Update sichert bzw. zurückholt: alles außer Lauf-Ordnern und Quellen.
@@ -758,6 +791,7 @@ function befehlUpdate(args) {
   }
   if (b.umzugVorlage.length) umgeschrieben += verweiseUmschreiben(ziel, b.umzugVorlage, s);
   const umgezogen = b.umzug.length > 0 || b.umzugVorlage.length > 0;
+  const regelFehlt = !ex(path.join(ziel, b.regel)); // erst nach dem Umzug (C11)
 
   // 3. Verzeichnisse und Werkzeuge.
   for (const d of [s.regeln, s.rollen, s.workflows, s.protokolle, s.projekte]) fs.mkdirSync(path.join(ziel, d), { recursive: true });
@@ -771,7 +805,7 @@ function befehlUpdate(args) {
   for (const z of b.zusatz) {
     for (const rel of z.ziele) {
       const neu = zusatzQuellText(b.sprache, z.name, rel);
-      if (z.eigen.includes(rel)) schreibe(path.join(lauf, 'neu', rel), neu); // nur zur Ansicht
+      if (z.bleibt(rel)) schreibe(path.join(lauf, 'neu', rel), neu); // nur zur Ansicht
       else if (!ex(path.join(ziel, rel)) || lies(path.join(ziel, rel)) !== neu) schreibe(path.join(ziel, rel), neu);
     }
   }
@@ -800,8 +834,8 @@ function befehlUpdate(args) {
   if (konflikte.length) befundTxt += '\n' + t.konflikte + konflikte.join(', ');
   schreibe(path.join(lauf, 'UPDATE.md'), kanal(lies(path.join(INHALT, b.sprache, 'UPDATE.md')))
     .replace('{BEFUND}', befundTxt)
-    .replace('{GEAENDERT}', eigenTxt + (geaendert.length ? t.geaendert(geaendert, laufRel, eigeneZeilen) : t.nichtGeaendert))
-    .replace('{KONTEXT_MODUS}', b.gewachsen ? t.gewachsen(b.regelFehlt) : t.normal)
+    .replace('{GEAENDERT}', eigenTxt + (geaendert.length ? t.geaendert(geaendert, laufRel, eigeneZeilen) : eigenListe.length ? t.weiterB : t.nichtGeaendert))
+    .replace('{KONTEXT_MODUS}', b.gewachsen ? t.gewachsen(regelFehlt) : t.normal)
     .replace('{UMZUG_HINWEIS}', umgezogen ? t.umzugHinweis : '')
     .replace('{ZUSATZ}', zusatzTxt || t.keinZusatz)
     .replace('{ANWEISUNGEN}', t.anweisungen(b.version))
@@ -839,7 +873,10 @@ const PROJEKTANWEISUNG = {
 
 const TEXTE = {
   de: {
-    aktuell: 'Auf dem aktuellen Stand (' + VERSION + ').',
+    aktuell: 'Auf dem aktuellen Stand (' + VERSION + ', holderbaum-werkbank ' + PKG.version + ') — nichts zu tun, nichts geändert.',
+    schonDa: (k, aktuell) => 'Hier ist schon eine Werkbank (' + k + ' vorhanden). ' + (aktuell
+      ? 'Sie ist auf dem Stand dieses Pakets (' + VERSION + ') — nichts zu tun.'
+      : 'Sie ist nicht auf dem Stand dieses Pakets (' + VERSION + ').\nAktualisieren — vorher den Nutzer fragen: npx holderbaum-werkbank@latest update'),
     nurGeprueft: 'Geprüft, nichts geändert. Einspielen: npx holderbaum-werkbank@latest update',
     konflikte: 'Nicht verschoben, Ziel existiert schon: ',
     umgeschrieben: (n) => 'Verweise auf neue Pfade umgeschrieben in ' + n + ' Dateien.',
@@ -856,6 +893,7 @@ const TEXTE = {
         'werkbank.md: Die bleibt zuständig. Keine Zeile für werkbank.md in den Regel-Index.' : ''),
     normal: 'MODUS: ANGLEICHEN. Die Punkte unten gelten vollständig.',
     nichtGeaendert: 'Keine eigenen Änderungen gefunden — alle Werkzeug-Dateien waren Originale.\nWeiter mit Schritt B.',
+    weiterB: 'Sonst keine eigenen Änderungen. Weiter mit Schritt B.',
     geaendert: (liste, lauf, eigen) => 'Diese Werkzeug-Dateien weichen von jeder ausgelieferten Fassung ab —\n' +
       'der Nutzer hat sie angepasst (alte Fassung in ' + lauf + '/alt/):\n\n' +
       liste.map((r) => '  - ' + r).join('\n') + '\n\n' +
@@ -873,7 +911,8 @@ const TEXTE = {
     anweisungen: (v) => {
       const teile = [];
       teile.push('PROJEKTANWEISUNG. Claude Code: nichts zu tun, nichts erwähnen — die `CLAUDE.md` der Werkbank lädt\n' +
-        'die KONTEXT.md. Cowork: Die Projektanweisung dieses Projekts steht in deinem Kontext. Prüfen:\n' +
+        'die KONTEXT.md. Cowork: Die Projektanweisung (Anweisungen des Cowork-Projekts, nicht die `CLAUDE.md`\n' +
+        'eines Ordners) steht in deinem Kontext. Prüfen:\n' +
         '(a) Lässt sie die KONTEXT.md jedes verbundenen Ordners lesen und ihr folgen?\n' +
         '(b) Ruft sie `date` mit `TZ=` auf?\n\n' +
         '- Beides ja: nichts tun, nichts erwähnen.\n' +
@@ -895,16 +934,21 @@ const TEXTE = {
     rolleVollstaendig: (titel, n) => 'holderbaum-werkbank ' + PKG.version + ' · ' + titel + ' ' + VERSION + ' vollständig (' + n + ' Dateien)',
     vorhanden: 'Vorhanden, nicht überschrieben: ',
     weiterRolle: 'NÄCHSTER SCHRITT FÜR DEN AGENTEN:',
-    rolleDa: (titel) => titel + ' ist in dieser Werkbank schon vorhanden.\nAktualisieren: npx holderbaum-werkbank@latest update',
+    rolleDa: (titel, aktuell) => titel + ' ist in dieser Werkbank schon vorhanden. ' + (aktuell
+      ? 'Werkbank und Rolle sind auf dem Stand dieses Pakets (' + VERSION + ') — nichts zu tun.\n(Eine vorhandene Rolle aktualisiert nur das update.)'
+      : 'Die Werkbank ist nicht auf dem Stand dieses Pakets (' + VERSION + ').\nAktualisieren — vorher den Nutzer fragen: npx holderbaum-werkbank@latest update'),
     nichtAktuell: (titel, befehl) => 'Die Werkbank ist nicht auf dem Stand dieses Pakets (' + VERSION + '). ' + titel + ' setzt ihn voraus.\n' +
-      'Zuerst die Werkbank updaten: npx holderbaum-werkbank@latest update\n' +
+      'Zuerst die Werkbank updaten — vorher den Nutzer fragen: npx holderbaum-werkbank@latest update\n' +
       'Danach erneut: npx holderbaum-werkbank@latest ' + befehl,
     keineWerkbank: (ziel) => 'Keine Werkbank in ' + ziel + ' (weder KONTEXT.md noch CONTEXT.md).\n' +
       'Den Ordner der Werkbank angeben (--dir <pfad>) oder dort starten. Neu einrichten: npx holderbaum-werkbank@latest',
     paketUnvollstaendig: (was) => 'Paket unvollständig: ' + was + ' fehlt. npx holderbaum-werkbank@latest verwenden.',
   },
   en: {
-    aktuell: 'Up to date (' + VERSION + ').',
+    aktuell: 'Up to date (' + VERSION + ', holderbaum-werkbank ' + PKG.version + ') — nothing to do, nothing changed.',
+    schonDa: (k, aktuell) => 'A workbench already exists here (' + k + ' present). ' + (aktuell
+      ? 'It is on the level of this package (' + VERSION + ') — nothing to do.'
+      : 'It is not on the level of this package (' + VERSION + ').\nUpdate — ask the user first: npx holderbaum-werkbank@latest update'),
     nurGeprueft: 'Checked, nothing changed. Apply: npx holderbaum-werkbank@latest update',
     konflikte: 'Not moved, target already exists: ',
     umgeschrieben: (n) => 'References rewritten to the new paths in ' + n + ' files.',
@@ -920,6 +964,7 @@ const TEXTE = {
         'workbench.md: it stays in charge. No row for workbench.md in the rule index.' : ''),
     normal: 'MODE: ALIGN. The points below apply in full.',
     nichtGeaendert: 'No own changes found — all tool files were originals.\nContinue with step B.',
+    weiterB: 'No other own changes. Continue with step B.',
     geaendert: (liste, lauf, eigen) => 'These tool files differ from every shipped version — the user\n' +
       'adapted them (old version in ' + lauf + '/alt/):\n\n' +
       liste.map((r) => '  - ' + r).join('\n') + '\n\n' +
@@ -937,7 +982,8 @@ const TEXTE = {
     anweisungen: (v) => {
       const teile = [];
       teile.push('PROJECT INSTRUCTIONS. Claude Code: nothing to do, mention nothing — the workbench `CLAUDE.md` loads\n' +
-        'CONTEXT.md. Cowork: this project\'s instructions are in your context. Check:\n' +
+        'CONTEXT.md. Cowork: the project instructions (instructions of the Cowork project, not a folder\'s\n' +
+        '`CLAUDE.md`) are in your context. Check:\n' +
         '(a) Do they have the agent read the CONTEXT.md of every connected folder and follow it?\n' +
         '(b) Do they run `date` with `TZ=`?\n\n' +
         '- Both yes: do nothing, mention nothing.\n' +
@@ -959,9 +1005,11 @@ const TEXTE = {
     rolleVollstaendig: (titel, n) => 'holderbaum-werkbank ' + PKG.version + ' · ' + titel + ' ' + VERSION + ' complete (' + n + ' files)',
     vorhanden: 'Existing, not overwritten: ',
     weiterRolle: 'NEXT STEP FOR THE AGENT:',
-    rolleDa: (titel) => 'The ' + titel + ' already exists in this workbench.\nUpdate: npx holderbaum-werkbank@latest update',
+    rolleDa: (titel, aktuell) => 'The ' + titel + ' already exists in this workbench. ' + (aktuell
+      ? 'Workbench and role are on the level of this package (' + VERSION + ') — nothing to do.\n(An existing role is only refreshed by update.)'
+      : 'The workbench is not on the level of this package (' + VERSION + ').\nUpdate — ask the user first: npx holderbaum-werkbank@latest update'),
     nichtAktuell: (titel, befehl) => 'The workbench is not on the level of this package (' + VERSION + '). The ' + titel + ' requires it.\n' +
-      'Update the workbench first: npx holderbaum-werkbank@latest update\n' +
+      'Update the workbench first — ask the user first: npx holderbaum-werkbank@latest update\n' +
       'Then again: npx holderbaum-werkbank@latest ' + befehl,
     keineWerkbank: (ziel) => 'No workbench in ' + ziel + ' (neither KONTEXT.md nor CONTEXT.md).\n' +
       'Name the workbench folder (--dir <path>) or start there. New setup: npx holderbaum-werkbank@latest --en',
@@ -990,11 +1038,11 @@ function befehlRolle(args) {
   const z = ZUSATZ[name];
   // Sprache wie beim Update; E3 vor E2: Eine vorhandene Rolle aktualisiert nur das Update.
   const sprache0 = args.includes('--de') ? 'de' : vorab === 'en' || (ex(path.join(ziel, 'CONTEXT.md')) && !ex(path.join(ziel, 'KONTEXT.md'))) ? 'en' : 'de';
-  if (ex(path.join(ziel, z.rolle[sprache0]))) abbruch(kanal(TEXTE[sprache0].rolleDa(z.titel[sprache0])));
-  const b = befund(ziel, args);
+  const b = befund(ziel, args); // liest nur
+  if (ex(path.join(ziel, z.rolle[sprache0]))) abbruch(TEXTE[sprache0].rolleDa(z.titel[sprache0], b.aktuell));
   const sprache = b.sprache;
   const t = TEXTE[sprache];
-  if (ex(path.join(ziel, z.rolle[sprache]))) abbruch(kanal(t.rolleDa(z.titel[sprache])));
+  if (ex(path.join(ziel, z.rolle[sprache]))) abbruch(t.rolleDa(z.titel[sprache], b.aktuell));
   if (!b.aktuell) abbruch(kanal(t.nichtAktuell(z.titel[sprache], z.befehl[sprache])));
   const d = zusatzDateien(sprache, name);
   if (!d.rolle.length) abbruch(t.paketUnvollstaendig(path.relative(INHALT, zusatzQuelle(sprache, name))));

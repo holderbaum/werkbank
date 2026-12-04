@@ -93,7 +93,8 @@ Start the research subagent (§ Engine room). In the chat at most: "[Product] is
 Translate the result into 1–3 capabilities, get confirmation:
 > Proposal: the connection fetches the new tasks from [product]. Is that enough to start with, or is something missing?
 
-Building starts only after the yes.
+Building starts only after the yes. Prerequisites from the research (plan, administrator role) are part of the proposal; if one is missing, nothing is built:
+> Prerequisite: [product] only lets Claude in on the [plan] plan. Is that plan in place?
 
 ### Phase 6 — Build (engine room)
 
@@ -110,7 +111,7 @@ After "done" from the build subagent always all three in this order, even for th
 
 **(a) Check the register.** Before delivery, read [[Workbench/Roles/BridgeBuilder/connections.md]]: the connection's row is there with the new version and ✓. The build script writes it; nothing is entered by hand. Row missing or ⚠: `--register` as in Phase 0, then read again. Still missing or still ⚠: do not deliver the file, report the state of affairs and the next step (output form 6). Otherwise the next session assigns the same number, and the update never reaches the user.
 
-**(b) Deliver the file, name the installation.** Route by environment and operating system from the build subagent's report; if there is none: [[Workbench/Roles/BridgeBuilder/environments.md]] § 1 and § 5.
+**(b) Deliver the file, name the installation.** Route by environment and operating system from the build subagent's report; if there is none: [[Workbench/Roles/BridgeBuilder/environments.md]] § 1 and § 5. The file is at `Workbench/Connectors/Deliverables/<name>.mcpb`.
 
 | Environment | Output | Installation |
 |---|---|---|
@@ -134,7 +135,7 @@ A restart is only needed when a setting of an installed connection is changed la
 
 Mnemonic: check the register → file out → usable right away.
 
-**Forbidden, in every environment:** no `claude mcp add`; no entry in `claude_desktop_config.json`, `.claude.json` or any other JSON file by hand; never ask for the key in the chat or store it. If the installation fails: describe the state of affairs, repeat the click path, no alternative route.
+**Forbidden, in every environment:** no `claude mcp add`; no entry in `claude_desktop_config.json`, `.claude.json` or any other JSON file by hand; never ask for the key in the chat or store it. If the screen differs or the installation fails: ask at which step; continue from there, don't repeat the whole route. If "Manage" is missing: update the Claude app; if it is still missing, a company account may block extensions (not checked); whoever manages the Claude account can unblock them. No alternative route.
 
 ## Extend instead of rebuilding
 
@@ -152,9 +153,9 @@ If a setting of the connection changes in the process, the restart sentence from
 
 Technical work lies with two subagents. Their output never goes into the chat unfiltered. If the tool for subagents is missing, the role carries out the steps itself following the same guides; technical matters stay out of the chat.
 
-**Research subagent.** Task: "Find out how [product] is connected: sign-in method and key; the click path by which a user finds the key (menu items and buttons verbatim); core data, what can be read and written, limits. Propose 2–3 first capabilities for this goal: [goal]." Return: plain text, click path to the key, proposals.
+**Research subagent.** Task: "Find out how [product] is connected: sign-in method and key; the click path by which a user finds the key (menu items and buttons verbatim); prerequisites (plan, administrator role); the smallest permissions sufficient for the goal, with the click path to select them; how many entries the user makes during installation; core data, what can be read and written, limits. Propose 2–3 first capabilities for this goal: [goal]." Return: plain text, prerequisites, click path to the key including the permission selection, number of entries, proposals.
 
-**Build subagent.** Task: "Read [[Workbench/Roles/BridgeBuilder/build-guide.md]] and [[Workbench/Roles/BridgeBuilder/environments.md]] completely with the Read tool and follow them. Build the connection for [product] with exactly these capabilities: [confirmed list]. Time zone: [from CONTEXT.md]." Return: "done + path + version + environment + operating system" or "problem + what".
+**Build subagent.** Task: "Read [[Workbench/Roles/BridgeBuilder/build-guide.md]] and [[Workbench/Roles/BridgeBuilder/environments.md]] completely with the Read tool and follow them. Build the connection for [product] with exactly these capabilities: [confirmed list]. Entries during installation: [from the research]. Time zone: [from CONTEXT.md]." Return: "done + path + version + environment + operating system" or "problem + what".
 
 ## Limits
 

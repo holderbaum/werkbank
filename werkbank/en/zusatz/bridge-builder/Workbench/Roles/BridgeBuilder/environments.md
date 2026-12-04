@@ -29,6 +29,10 @@ Windows: do not install Git Bash. If the shell tool itself is `cmd.exe` or a bas
 
 Every shell call can be a new session. After a Node setup, set the PATH in every call (§ 3) or call Node with its full path.
 
+Windows paths:
+- **Spaces in the path** (e.g. `OneDrive - Company`, a user name with a space): always quote the path, in PowerShell `'<path>'` (stays free of `"`, see above), in `cmd.exe` and Git Bash `"<path>"`. The build call from the workbench root with a relative path needs none.
+- **OneDrive:** if the workbench is in a OneDrive folder, files can be "online-only", and syncing locks files briefly (`EBUSY`, `EPERM` when replacing the `.mcpb`, the log or the register). Then repeat the build once; if the error stays: report `problem — OneDrive locks <file> — environment: Code`. Tip the Bridge Builder passes on: in Explorer, right-click the workbench folder and choose "Always keep on this device" (wording not checked).
+
 ## 3. Node
 
 Check: `node --version`. Major version 18 or higher → continue with § 4. Otherwise set it up, without admin rights, in the user directory. Version: LTS 22 (`https://nodejs.org/dist/latest-v22.x/`), checksum from `SHASUMS256.txt` of the same source.
@@ -65,6 +69,7 @@ node --version
 - Set the user PATH only via `[Environment]::SetEnvironmentVariable(..., 'User')`, not `setx` (truncates to 1024 characters).
 - Also set the PATH in the running process (`$env:Path`, last lines); repeat in later calls: `$env:Path = "$env:LOCALAPPDATA\Programs\node;$env:Path"`.
 - On Windows call npm and npx as `npm.cmd` and `npx.cmd`. `npm` alone starts `npm.ps1` in PowerShell, which the execution policy can block.
+- The execution policy applies only to `.ps1` files (hence `-ExecutionPolicy Bypass` with `-File`, § 2). Commands that run directly in PowerShell or via `-Command`, including the block above, are not affected.
 - Shell `cmd.exe` or Git Bash: `$env:Path` only applies within the PowerShell call. There, in every call first `set "PATH=%LOCALAPPDATA%\Programs\node;%PATH%"` (`cmd.exe`) or `export PATH="$(cygpath -u "$LOCALAPPDATA")/Programs/node:$PATH"` (Git Bash).
 
 **macOS and Linux** (target `~/.local/node`):

@@ -14,7 +14,10 @@
 //   1. Ordnername == manifest.json "name" (== "display_name", falls gesetzt) == werkbank-<produkt>.
 //   2. 0 Runtime-Dependencies — Ausnahme nur mit "allowRuntimeDeps": true in package.json.
 //   3. Eine Version in package.json und manifest.json (Patch-/Minor-Bump).
-//   4. Keine Version zweimal (auslieferungen.log, EN deliveries.log; Zeilen `JJJJ-MM-TT HH:MM vX.Y.Z`). Override: --force.
+//      Erster Bau (kein Log-Eintrag, kein Deliverable, kein Bump angegeben): Version bleibt (Vorlage 1.0.0).
+//      First build (no log entry, no deliverable, no bump given): version stays (template 1.0.0).
+//   4. Keine Version zweimal (auslieferungen.log, EN deliveries.log; Zeilen `JJJJ-MM-TT HH:MM vX.Y.Z`). Override: --force
+//      (mit Warnung: gleiche Versionsnummer, Claude erkennt das Bundle nicht als Update).
 //      EN liest auch auslieferungen.log (Konnektoren aus v1.x) und benennt sie beim ersten Eintrag in deliveries.log um.
 //   5. Bau in einer Temp-Kopie der Quelle: node_modules entsteht nie im Konnektor-Ordner.
 //   6. Smoke-Test des per `mcpb unpack` entpackten Bundles (initialize + tools/list, mindestens ein Tool, 20 s).
@@ -26,7 +29,9 @@
 //      (Register v1.x) kommt der Abschnitt ans Ende. Spalten: Konnektor | Zweck | Version | Fähigkeiten | Gebaut | Status.
 //   --register: baut nichts, liest alle Deliverables (mcpb unpack + tools/list, je 20 s) und schreibt den
 //      Markerbereich vollständig neu. Status ⚠, wenn Deliverable-Version ≠ manifest.json oder Deliverable fehlt.
-// Optionen: --zone <IANA> (Pflicht, Zeitzone aus der KONTEXT.md), --force, --deliverables <ordner>, --en, --register.
+// Optionen: --zone <IANA> (Pflicht, auch für --register; Zeitzone aus der KONTEXT.md), --force, --deliverables <ordner>, --en, --register.
+// Netzfehler bei npm/npx (ENOTFOUND, EAI_AGAIN, ECONNREFUSED, ETIMEDOUT, E403/E407, HTTP 403/407) melden sich als
+// „✗ Netz: <host> nicht erreichbar" (EN „✗ Network: <host> not reachable"), Host aus der Ausgabe, sonst die Registry.
 
 const fs = require('fs');
 const os = require('os');
@@ -53,6 +58,7 @@ const T = EN ? {
   deps: (n) => n + ' runtime dependency(ies) — the rule is 0. Exception: "allowRuntimeDeps": true plus a reason in the connector\'s CONTEXT.md.',
   bump: (b) => 'Invalid bump: ' + b + ' (patch, minor, major or x.y.z).',
   zoneFehlt: '--zone <time zone> is required (time zone from the workbench CONTEXT.md, e.g. Europe/Berlin).',
+  zoneFehltRegister: '--register needs --zone <time zone> too (for the "Built" column; time zone from the workbench CONTEXT.md, e.g. Europe/Berlin).',
   zoneFalsch: (z) => 'Unknown time zone: ' + z,
   vergeben: (v) => 'v' + v + ' is already in deliveries.log. Bump higher (or --force after approval).',
   einstieg: 'manifest.json has no server.entry_point.',
@@ -62,6 +68,10 @@ const T = EN ? {
   tools: 'Smoke test: tools/list empty or invalid.',
   frist: 'Smoke test: no answer within 20 s.',
   fertig: (n, a, v, t, p) => n + ' v' + a + ' → v' + v + ', ' + t + ' tool(s), deliverable replaced: ' + p,
+  fertigErst: (n, v, t, p) => n + ' v' + v + ' (first build), ' + t + ' tool(s), deliverable created: ' + p,
+  forceWarnung: (v) => 'v' + v + ' was already delivered (--force): same version number — Claude does not recognise this bundle as an update. ' +
+    'Whoever has v' + v + ' installed must remove it and install it again; otherwise bump higher.',
+  netz: (h, c, b) => 'Network: ' + h + ' not reachable (' + c + ', during ' + b + ').',
   register: (p) => 'Register updated: ' + p,
   registerFehlt: (d) => 'Register not written: role folder missing (' + d + ').',
   registerFehler: (p, m) => 'Register not written (' + p + '): ' + m,
@@ -81,6 +91,7 @@ const T = EN ? {
   deps: (n) => n + ' Runtime-Dependency(s) — Regel ist 0. Ausnahme: "allowRuntimeDeps": true + Begründung in der KONTEXT.md des Konnektors.',
   bump: (b) => 'Ungültiger Bump: ' + b + ' (patch, minor, major oder x.y.z).',
   zoneFehlt: '--zone <Zeitzone> ist Pflicht (Zeitzone aus der KONTEXT.md der Werkbank, z. B. Europe/Berlin).',
+  zoneFehltRegister: '--register braucht ebenfalls --zone <Zeitzone> (für die Spalte „Gebaut“; Zeitzone aus der KONTEXT.md der Werkbank, z. B. Europe/Berlin).',
   zoneFalsch: (z) => 'Unbekannte Zeitzone: ' + z,
   vergeben: (v) => 'v' + v + ' steht schon in auslieferungen.log. Höher bumpen (oder --force nach Freigabe).',
   einstieg: 'manifest.json ohne server.entry_point.',
@@ -90,6 +101,10 @@ const T = EN ? {
   tools: 'Smoke-Test: tools/list leer oder fehlerhaft.',
   frist: 'Smoke-Test: keine Antwort innerhalb von 20 s.',
   fertig: (n, a, v, t, p) => n + ' v' + a + ' → v' + v + ', ' + t + ' Tools, Deliverable ersetzt: ' + p,
+  fertigErst: (n, v, t, p) => n + ' v' + v + ' (erster Bau), ' + t + ' Tools, Deliverable angelegt: ' + p,
+  forceWarnung: (v) => 'v' + v + ' wurde schon ausgeliefert (--force): gleiche Versionsnummer — Claude erkennt dieses Bundle nicht als Update. ' +
+    'Wer v' + v + ' installiert hat, muss es entfernen und neu installieren; sonst höher bumpen.',
+  netz: (h, c, b) => 'Netz: ' + h + ' nicht erreichbar (' + c + ', bei ' + b + ').',
   register: (p) => 'Register aktualisiert: ' + p,
   registerFehlt: (d) => 'Register nicht geschrieben: Rollen-Ordner fehlt (' + d + ').',
   registerFehler: (p, m) => 'Register nicht geschrieben (' + p + '): ' + m,
@@ -135,9 +150,10 @@ function argumente(argv) {
   }
   const istBump = (x) => BUMPS.includes(x) || /^\d+\.\d+\.\d+$/.test(x);
   if (a.positionen.length && !istBump(a.positionen[0])) a.name = a.positionen.shift();
+  a.bumpAngegeben = a.positionen.length > 0;
   a.bump = a.positionen.shift() || 'patch';
   if (!istBump(a.bump)) fehler(T.bump(a.bump));
-  if (!a.zone) fehler(T.zoneFehlt);
+  if (!a.zone) fehler(a.register ? T.zoneFehltRegister : T.zoneFehlt);
   pruefeZone(a.zone);
   return a;
 }
@@ -190,23 +206,53 @@ function patchVersion(datei, alt, neu) {
 
 // ---------------------------------------------------------------- Prozesse
 
-function ausfuehren(befehl, args, cwd, beschreibung) {
+// Netzfehler in der Ausgabe von npm/npx: { code, host } oder null. Host: der Name hinter ENOTFOUND/EAI_AGAIN/
+// ECONNREFUSED/ETIMEDOUT, sonst der erste URL-Host der Ausgabe, sonst die konfigurierte Registry
+// (npm_config_registry bzw. `npm config get registry`), sonst registry.npmjs.org.
+const NETZ_CODE = /\b(ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|E403|E407)\b/;
+const NETZ_HTTP = /\b(?:HTTP\/\d(?:\.\d)?\s+|status(?:\s+code)?:?\s*)(40[37])\b|\b(403) Forbidden\b|\b(407) Proxy Authentication Required\b/i;
+const urlHost = (u) => { try { return new URL(String(u).trim()).host || null; } catch (e) { return null; } };
+function registryHost(env) {
+  const r = env.npm_config_registry || env.NPM_CONFIG_REGISTRY;
+  if (r) return urlHost(r);
+  const q = spawnSync(WIN ? 'npm.cmd' : 'npm', ['config', 'get', 'registry'], { encoding: 'utf8', shell: WIN, env, timeout: 15000 });
+  return (q.status === 0 && urlHost(q.stdout)) || null;
+}
+function netzFehler(text, env = process.env) {
+  const t = String(text || '');
+  const c = NETZ_CODE.exec(t);
+  const h = c ? null : NETZ_HTTP.exec(t);
+  if (!c && !h) return null;
+  const code = c ? c[1] : 'HTTP ' + (h[1] || h[2] || h[3]);
+  const nach = [...t.matchAll(/\b(?:ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT)[ \t]+\[?([A-Za-z0-9][A-Za-z0-9.:-]*[A-Za-z0-9])\]?/g)]
+    .map((m) => m[1]).find((x) => /[.:]/.test(x));
+  const url = /\bhttps?:\/\/[^\s'"<>()]+/.exec(t);
+  const host = nach || (url && urlHost(url[0])) || registryHost(env) || 'registry.npmjs.org';
+  return { code, host };
+}
+
+// netz = true (npm, npx): Netzfehler werden als solche benannt.
+function ausfuehren(befehl, args, cwd, beschreibung, netz = false) {
   // Windows: npm/npx sind .cmd-Dateien; Node verweigert .cmd ohne Shell (EINVAL).
   // Argumente bleiben ohne Leerzeichen (relative Pfade, cwd gesetzt), damit die Shell nichts zerlegt.
   const shell = WIN && /\.cmd$/.test(befehl);
   const opt = { cwd, encoding: 'utf8', shell, env: process.env, maxBuffer: 64 * 1024 * 1024 };
   const r = shell ? spawnSync([befehl, ...args].join(' '), opt) : spawnSync(befehl, args, opt);
   if (r.error || r.status !== 0) {
-    const rest = ((r.stderr || '') + (r.stdout || '')).trim().split('\n').slice(-15).join('\n');
-    fehler(T.befehl(beschreibung || [befehl, ...args].join(' ')) + (r.error ? '\n' + r.error.message : '') + (rest ? '\n' + rest : ''));
+    const roh = (r.stderr || '') + (r.stdout || '');
+    const rest = roh.trim().split('\n').slice(-15).join('\n');
+    const b = beschreibung || [befehl, ...args].join(' ');
+    const n = netz ? netzFehler(roh + (r.error ? '\n' + r.error.message : '')) : null;
+    if (n) fehler(T.netz(n.host, n.code, b) + (rest ? '\n' + rest : ''));
+    fehler(T.befehl(b) + (r.error ? '\n' + r.error.message : '') + (rest ? '\n' + rest : ''));
   }
   return r;
 }
-const npm = (args, cwd) => ausfuehren(WIN ? 'npm.cmd' : 'npm', args, cwd, 'npm ' + args.join(' '));
+const npm = (args, cwd) => ausfuehren(WIN ? 'npm.cmd' : 'npm', args, cwd, 'npm ' + args.join(' '), true);
 // Testhaken: BUILD_BUNDLE_MCPB=<skript.js> ersetzt `npx @anthropic-ai/mcpb` (nur für die Tests des Pakets).
 function mcpb(args, cwd) {
-  if (process.env.BUILD_BUNDLE_MCPB) return ausfuehren(process.execPath, [process.env.BUILD_BUNDLE_MCPB, ...args], cwd, 'mcpb ' + args.join(' '));
-  return ausfuehren(WIN ? 'npx.cmd' : 'npx', ['--yes', MCPB, ...args], cwd, 'npx ' + MCPB + ' ' + args.join(' '));
+  if (process.env.BUILD_BUNDLE_MCPB) return ausfuehren(process.execPath, [process.env.BUILD_BUNDLE_MCPB, ...args], cwd, 'mcpb ' + args.join(' '), true);
+  return ausfuehren(WIN ? 'npx.cmd' : 'npx', ['--yes', MCPB, ...args], cwd, 'npx ' + MCPB + ' ' + args.join(' '), true);
 }
 
 // ---------------------------------------------------------------- Dateien
@@ -384,12 +430,15 @@ function bauen(a) {
   const deps = Object.keys(pkg.dependencies || {}).length;
   if (deps && pkg.allowRuntimeDeps !== true) fehler(T.deps(deps));
   const alt = String(pkg.version || manifest.version || '0.0.0');
-  const neu = neueVersion(alt, a.bump);
+  const ziel = path.resolve(a.deliverables || process.env.DELIVERABLES || path.join(konn, '..', 'Deliverables'));
+  // Erster Bau: noch nie ausgeliefert (kein Log-Eintrag, kein Deliverable) und kein Bump angegeben → Version bleibt.
+  const erstbau = !a.bumpAngegeben && !logText(konn).trim() && !fs.existsSync(path.join(ziel, name + '.mcpb'));
+  const neu = erstbau ? alt : neueVersion(alt, a.bump);
   const log = path.join(konn, LOG);
-  if (!a.force && versionVergeben(logText(konn), neu)) fehler(T.vergeben(neu));
+  const doppelt = versionVergeben(logText(konn), neu);
+  if (doppelt && !a.force) fehler(T.vergeben(neu));
   const einstieg = manifest.server && manifest.server.entry_point;
   if (!einstieg) fehler(T.einstieg);
-  const ziel = path.resolve(a.deliverables || process.env.DELIVERABLES || path.join(konn, '..', 'Deliverables'));
 
   const bau = fs.mkdtempSync(path.join(os.tmpdir(), 'konnektor-bau-'));
   try {
@@ -449,7 +498,8 @@ function bauen(a) {
     const logAlt = path.join(konn, LOG_ALT);
     if (log !== logAlt && !fs.existsSync(log) && fs.existsSync(logAlt)) fs.renameSync(logAlt, log); // EN v1.x → deliveries.log
     logAnhaengen(log, logZeile(a.zone, neu, jetzt));
-    process.stdout.write('✓ ' + T.fertig(name, alt, neu, tools, path.join(ziel, datei)) + '\n');
+    process.stdout.write('✓ ' + (erstbau ? T.fertigErst(name, neu, tools, path.join(ziel, datei)) : T.fertig(name, alt, neu, tools, path.join(ziel, datei))) + '\n');
+    if (doppelt) process.stdout.write('⚠ ' + T.forceWarnung(neu) + '\n');
     // 5. Register: Zeile dieses Konnektors. Ein Fehler hier macht den Bau nicht ungültig.
     let register = null;
     try {
@@ -476,5 +526,5 @@ function main(argv = process.argv.slice(2)) {
 }
 
 module.exports = { argumente, neueVersion, versionVergeben, zeitstempel, logZeile, smokeAuswerten, smokeTools, smokeTest, patchVersion,
-  konnektorOrdner, registerText, registerZeile, bauen, registerNeu, main, Abbruch };
+  konnektorOrdner, netzFehler, registerText, registerZeile, bauen, registerNeu, main, Abbruch };
 if (require.main === module) process.exitCode = main();

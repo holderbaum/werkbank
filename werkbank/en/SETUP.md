@@ -178,7 +178,10 @@ Documents (one subagent per file):
 - Return: fields A–K with location.
 
 Memory export: unchanged to `Sources/memory-<chatgpt|claude>.md`.
-No subagent.
+No subagent. If it names an answer language (e.g. "answers in
+German"): don't carry it over, don't ask. The workbench language
+is fixed by the package call (`--en`: English). Note it in
+`run.md`.
 
 Free text from the chat — and later the corrections from step 5:
 to `Sources/details-from-chat.md`.
@@ -258,7 +261,10 @@ round. Tone and forbidden words are not asked — the tone is
 fixed, forbidden words come later via "remember this".
 
 From this answer on, the chosen address form applies for the
-rest of the setup (formal: also in steps 7 and 9).
+rest of the setup (formal: also in steps 7 and 9). The wording
+in steps 7 and 9 is informal; with formal address, adapt it to
+the formal register. Blocks between [PRESENTATION-START] and
+[PRESENTATION-END] stay unchanged.
 
 Status update: "Profile done. CONTEXT.md is being built."
 
@@ -281,8 +287,8 @@ in `Projects/`, each with its own CONTEXT.md.)"; otherwise
 "Ongoing undertakings, no folder yet — they become projects as
 soon as work on them starts: …" with the undertakings as a list.
 Brand values: variant 1 if D is filled, otherwise
-variant 2; the variant lines themselves go. Write a `|` in a
-table value as `\|`. Change nothing else.
+variant 2; the variant lines themselves go. `{I}`: as a bulleted list, one source per line with `- `.
+Write a `|` in a table value as `\|`. Change nothing else.
 
 In `run.md`: step 6, timestamp, fields with "(to be sharpened)".
 

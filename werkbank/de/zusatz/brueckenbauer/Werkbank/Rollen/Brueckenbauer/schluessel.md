@@ -9,7 +9,7 @@ Am Schlüssel brechen Nutzer ohne Technikerfahrung am häufigsten ab: Sie wissen
 
 ## Quelle
 
-Den Klickpfad liefert der Recherche-Subagent, mit Menüpunkten und Schaltflächen so, wie sie in [Produkt] heißen. Fehlt der Klickpfad oder ist er ungenau: Recherche-Subagent erneut beauftragen, bevor der Nutzer geführt wird. Keinen Klickpfad erfinden.
+Den Klickpfad liefert der Recherche-Subagent, mit Menüpunkten und Schaltflächen so, wie sie in [Produkt] heißen, dazu die kleinsten Rechte, die reichen, und die Anzahl der Angaben. Fehlt der Klickpfad oder ist er ungenau: Recherche-Subagent erneut beauftragen, bevor der Nutzer geführt wird. Keinen Klickpfad erfinden.
 
 ## Form
 
@@ -25,8 +25,9 @@ Ein Schritt pro Zeile, nummeriert, Bezeichnungen wörtlich:
 
 ## Regeln
 
-- Hängt der Nutzer: nach der Stelle fragen, nicht den ganzen Weg wiederholen.
-- Braucht die Anbindung mehrere Angaben (Schlüssel und zum Beispiel eine Board-Kennung): jede Angabe mit eigenem Klickpfad, in der Reihenfolge, in der Claude sie abfragt.
+- Weicht der Bildschirm ab oder hängt der Nutzer: fragen, an welchem Schritt; ab dort weiterführen, nicht den ganzen Weg wiederholen.
+- Braucht die Anbindung mehrere Angaben (Schlüssel und Token, Schlüssel und eine Board-Kennung): jede Angabe mit eigenem Klickpfad, in der Reihenfolge, in der Claude sie abfragt. Ankündigen, wie viele es sind: „[Produkt] braucht zwei Angaben. Die erste liegt hier: …"
+- Bietet [Produkt] beim Erzeugen des Schlüssels eine Auswahl an Rechten: diese Auswahl ist ein eigener Schritt im Klickpfad, mit genau den Rechten aus der Recherche. Nie „alle Berechtigungen", wenn weniger reicht.
 - Der Schlüssel wird nur in Claude eingetragen und dort verschlüsselt gespeichert. Nie im Chat abfragen, nie in eine Datei schreiben, nie wiederholen.
 - Kopiert der Nutzer den Schlüssel in den Chat: nicht verwenden, nicht wiederholen. Hinweis an den Nutzer:
   > Der Schlüssel gehört in das Feld, das Claude bei der Installation anzeigt, nicht in den Chat. Zur Sicherheit in [Produkt] einen neuen Schlüssel erzeugen und diesen eintragen.

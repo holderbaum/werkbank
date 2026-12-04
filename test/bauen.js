@@ -38,6 +38,20 @@ assert.deepStrictEqual((({ name, bump, zone, force }) => ({ name, bump, zone, fo
 assert.strictEqual(bb.argumente(['--zone=America/New_York']).bump, 'patch');
 assert.strictEqual(bb.argumente(['--zone=America/New_York']).name, undefined, 'ohne Namen: aktueller Ordner');
 assert.strictEqual(bb.argumente(['2.0.0', '--zone', 'UTC']).bump, '2.0.0');
+// --register ohne --zone: eigene Meldung (C8); Bump angegeben oder nicht (Erstbau)
+wirft(() => bb.argumente(['--register']), /--register braucht ebenfalls --zone/);
+assert.strictEqual(bb.argumente(['werkbank-x', '--zone', 'UTC']).bumpAngegeben, false);
+assert.strictEqual(bb.argumente(['werkbank-x', 'patch', '--zone', 'UTC']).bumpAngegeben, true);
+// Netzfehler (C14): Code und tatsächlich verwendeter Host; ohne Host in der Ausgabe die konfigurierte Registry
+const REG_ENV = { npm_config_registry: 'https://registry.firma.test/npm/' };
+assert.deepStrictEqual(bb.netzFehler('npm error code ENOTFOUND\nnpm error request to https://registry.npmjs.invalid/typescript failed, reason: getaddrinfo ENOTFOUND registry.npmjs.invalid', REG_ENV),
+  { code: 'ENOTFOUND', host: 'registry.npmjs.invalid' });
+assert.deepStrictEqual(bb.netzFehler('npm error code EAI_AGAIN\nnpm error getaddrinfo EAI_AGAIN registry.npmjs.org', REG_ENV), { code: 'EAI_AGAIN', host: 'registry.npmjs.org' });
+assert.deepStrictEqual(bb.netzFehler('npm error code E403\nnpm error 403 403 Forbidden - GET https://registry.npmjs.org/typescript', REG_ENV), { code: 'E403', host: 'registry.npmjs.org' });
+assert.deepStrictEqual(bb.netzFehler('npm error code ETIMEDOUT\nnpm error network timeout', REG_ENV), { code: 'ETIMEDOUT', host: 'registry.firma.test' });
+assert.deepStrictEqual(bb.netzFehler('connect ECONNREFUSED 127.0.0.1:4873', REG_ENV), { code: 'ECONNREFUSED', host: '127.0.0.1:4873' });
+assert.deepStrictEqual(bb.netzFehler('Received HTTP/1.1 403 Forbidden from proxy', { NPM_CONFIG_REGISTRY: 'https://r.example.test' }), { code: 'HTTP 403', host: 'r.example.test' });
+assert.strictEqual(bb.netzFehler("src/index.ts(3,1): error TS2322: Type 'string' is not assignable", REG_ENV), null);
 // Versionen
 assert.strictEqual(bb.neueVersion('1.2.3', 'patch'), '1.2.4');
 assert.strictEqual(bb.neueVersion('1.2.3', 'minor'), '1.3.0');
@@ -152,8 +166,8 @@ const reste = () => fs.readdirSync(TMP_BAU).filter((x) => x.startsWith('konnekto
   assert.notStrictEqual(ohneZone.status, 0, 'ohne --zone');
   assert.match(ohneZone.stderr, /--zone/);
   assert.ok(!fs.existsSync(path.join(k, 'auslieferungen.log')));
-  // erfolgreicher Bau
-  const r = bauen(w, ['werkbank-probe', '--zone', 'Europe/Berlin']);
+  // erfolgreicher Bau (Bump ausdrücklich; Erstbau ohne Bump: eigener Block unten)
+  const r = bauen(w, ['werkbank-probe', 'patch', '--zone', 'Europe/Berlin']);
   assert.strictEqual(r.status, 0, 'Bau offline: ' + r.stdout + r.stderr);
   assert.match(r.stdout, /✓ werkbank-probe v1\.0\.0 → v1\.0\.1, 1 Tools/, r.stdout);
   assert.strictEqual(JSON.parse(lies(path.join(k, 'manifest.json'))).version, '1.0.1');
@@ -175,6 +189,8 @@ const reste = () => fs.readdirSync(TMP_BAU).filter((x) => x.startsWith('konnekto
   assert.match(doppelt.stderr, /v1\.0\.1 steht schon in auslieferungen\.log/);
   const erzwungen = bauen(w, ['werkbank-probe', '1.0.1', '--zone', 'UTC', '--force']);
   assert.strictEqual(erzwungen.status, 0, erzwungen.stderr);
+  assert.match(erzwungen.stdout, /⚠ v1\.0\.1 wurde schon ausgeliefert \(--force\): gleiche Versionsnummer — Claude erkennt dieses Bundle nicht als Update/, erzwungen.stdout);
+  assert.doesNotMatch(r.stdout, /⚠/, 'Warnung ohne --force: ' + r.stdout);
   assert.strictEqual(lies(path.join(k, 'auslieferungen.log')).trim().split('\n').length, 2);
   // Aufruf aus dem Konnektor-Ordner (npm run bundle): node ../bin/build-bundle.js minor --zone …
   const ausOrdner = spawnSync(process.execPath, [path.join('..', 'bin', 'build-bundle.js'), 'minor', '--zone', 'Europe/Berlin'], { cwd: k, encoding: 'utf8', env: ENV });
@@ -219,7 +235,7 @@ const reste = () => fs.readdirSync(TMP_BAU).filter((x) => x.startsWith('konnekto
     '| Trello | Karten lesen | karte-lesen | aktiv | 1.2.0 |\n===== HOLDERBAUM-WERKSTATT · DATEI VOLLSTÄNDIG GELADEN =====\n';
   const tools = [{ name: 'eins', description: 'x', inputSchema: { type: 'object', properties: {} } }, { name: 'zwei', description: 'y', inputSchema: { type: 'object', properties: {} } }];
   const { w, konn, k, reg } = werkbankMitKonnektor('werkbank-probe', tools, V1);
-  const r = bauen(w, ['werkbank-probe', '--zone', 'Europe/Berlin']);
+  const r = bauen(w, ['werkbank-probe', 'patch', '--zone', 'Europe/Berlin']);
   assert.strictEqual(r.status, 0, 'v1-Register: ' + r.stderr);
   const t = lies(reg);
   assert.ok(t.startsWith(V1.split('=====')[0]), 'v1-Register: alte Tabelle verändert\n' + t);
@@ -269,8 +285,11 @@ const reste = () => fs.readdirSync(TMP_BAU).filter((x) => x.startsWith('konnekto
 {
   // Englische Werkbank: Workbench/Connectors, Register connections.md mit START/END
   const { w, konn, reg } = werkbankMitKonnektor('werkbank-probe', [{ name: 'probe', description: 'x', inputSchema: { type: 'object', properties: {} } }], lies(REGISTER_EN), true);
-  const r = bauen(w, ['werkbank-probe', '--zone', 'Europe/London'], ENV, konn);
+  const r = bauen(w, ['werkbank-probe', 'patch', '--zone', 'Europe/London'], ENV, konn);
   assert.strictEqual(r.status, 0, 'EN: ' + r.stderr);
+  const ohneZone = bauen(w, ['--register'], ENV, konn);
+  assert.notStrictEqual(ohneZone.status, 0);
+  assert.match(ohneZone.stderr, /--register needs --zone/, 'EN: ' + ohneZone.stderr);
   assert.match(r.stdout, /✓ Register updated: /, r.stdout);
   const nlEn = zeilenende(lies(REGISTER_EN));
   assert.ok(einheitlich(lies(reg), nlEn), 'EN: Zeilenende gemischt');
@@ -320,6 +339,56 @@ const reste = () => fs.readdirSync(TMP_BAU).filter((x) => x.startsWith('konnekto
   assert.ok(einheitlich(lies(reg), '\r\n'), 'CRLF: Register mit LF-Zeilen');
   assert.deepStrictEqual(zeilenVon(reg, 'werkbank-crlf').map((z) => z.split(' | ')[2]), ['1.0.2']);
 }
+{
+  // Erster Bau (C8): kein Log-Eintrag, kein Deliverable, kein Bump → Version der Vorlage (1.0.0) bleibt
+  const { w, konn, k, reg } = werkbankMitKonnektor('werkbank-neu', [{ name: 'n', description: 'x', inputSchema: { type: 'object', properties: {} } }], lies(REGISTER_DE));
+  const r = bauen(w, ['werkbank-neu', '--zone', 'UTC']);
+  assert.strictEqual(r.status, 0, 'Erstbau: ' + r.stdout + r.stderr);
+  assert.match(r.stdout, /✓ werkbank-neu v1\.0\.0 \(erster Bau\), 1 Tools, Deliverable angelegt: /, r.stdout);
+  for (const f of ['manifest.json', 'package.json']) assert.strictEqual(JSON.parse(lies(path.join(k, f))).version, '1.0.0', 'Erstbau: ' + f);
+  assert.match(lies(path.join(k, 'auslieferungen.log')), /^\d{4}-\d\d-\d\d \d\d:\d\d v1\.0\.0\n$/, 'Erstbau: Log');
+  assert.match(zeilenVon(reg, 'werkbank-neu')[0], /^\| werkbank-neu \| Probe \| 1\.0\.0 \| n \| /);
+  // zweiter Bau ohne Bump: patch
+  const z = bauen(w, ['werkbank-neu', '--zone', 'UTC']);
+  assert.match(z.stdout, /✓ werkbank-neu v1\.0\.0 → v1\.0\.1, /, z.stdout);
+  // Deliverable vorhanden, aber kein Log (z. B. von Hand gebaut): kein Erstbau, es wird gebumpt
+  const b = werkbankMitKonnektor('werkbank-alt', [{ name: 'a', description: 'x', inputSchema: { type: 'object', properties: {} } }]);
+  fs.mkdirSync(path.join(b.konn, 'Deliverables'));
+  fs.writeFileSync(path.join(b.konn, 'Deliverables', 'werkbank-alt.mcpb'), 'alt\n');
+  const d = bauen(b.w, ['werkbank-alt', '--zone', 'UTC']);
+  assert.match(d.stdout, /✓ werkbank-alt v1\.0\.0 → v1\.0\.1, /, d.stdout + d.stderr);
+  // --register ohne --zone: klare Meldung, nichts geschrieben
+  const vorher = lies(reg);
+  const n = bauen(w, ['--register']);
+  assert.notStrictEqual(n.status, 0);
+  assert.match(n.stderr, /^✗ --register braucht ebenfalls --zone <Zeitzone>/, n.stderr);
+  assert.strictEqual(lies(reg), vorher, '--register ohne --zone: Register geschrieben');
+}
+{
+  // Netzfehler (C14): „✗ Netz: <host> nicht erreichbar" mit dem Host aus der Ausgabe bzw. der konfigurierten Registry;
+  // nichts ausgeliefert, nichts geschrieben, Temp aufgeräumt.
+  const NETZ = path.join(BASIS, 'mcpb-netz.js');
+  fs.writeFileSync(NETZ, "process.stderr.write(process.env.NETZ_TEXT + '\\n'); process.exit(1);\n");
+  const tools = [{ name: 'n', description: 'x', inputSchema: { type: 'object', properties: {} } }];
+  for (const [en, text, reg, erwartet] of [
+    [false, 'npm error code E403\nnpm error 403 403 Forbidden - GET https://registry.npmjs.invalid/@anthropic-ai%2fmcpb - host is not on the allow list', '',
+      /^✗ Netz: registry\.npmjs\.invalid nicht erreichbar \(E403, bei mcpb pack stage werkbank-netz\.mcpb\)\.\n[\s\S]*host is not on the allow list/],
+    [false, 'npm error code ETIMEDOUT\nnpm error network timeout', 'https://registry.firma.test/',
+      /^✗ Netz: registry\.firma\.test nicht erreichbar \(ETIMEDOUT, /],
+    [true, 'npm error code EAI_AGAIN\nnpm error request to https://registry.npmjs.org/x failed, reason: getaddrinfo EAI_AGAIN registry.npmjs.org', '',
+      /^✗ Network: registry\.npmjs\.org not reachable \(EAI_AGAIN, during mcpb pack /],
+  ]) {
+    const { w, konn, k } = werkbankMitKonnektor('werkbank-netz', tools, null, en);
+    const env = { ...ENV, BUILD_BUNDLE_MCPB: NETZ, NETZ_TEXT: text, npm_config_registry: reg };
+    const r = bauen(w, ['werkbank-netz', '--zone', 'UTC'], env, konn);
+    assert.notStrictEqual(r.status, 0, 'Netz: ' + text);
+    assert.match(r.stderr, erwartet, r.stderr);
+    assert.ok(!fs.existsSync(path.join(konn, 'Deliverables')), 'Netz: Deliverable');
+    assert.ok(!fs.existsSync(path.join(k, en ? 'deliveries.log' : 'auslieferungen.log')), 'Netz: Log');
+    assert.strictEqual(JSON.parse(lies(path.join(k, 'package.json'))).version, '1.0.0', 'Netz: Version');
+    assert.deepStrictEqual(reste(), [], 'Netz: Temp-Verzeichnis nicht aufgeräumt');
+  }
+}
 console.log('bauen: offline ok');
 
 // ---------------------------------------------------------------- Bau online (_vorlage, echtes mcpb)
@@ -357,21 +426,22 @@ if (process.env.WERKBANK_OHNE_NETZ === '1') {
   const r = spawnSync(process.execPath, [path.join(konn, 'bin', 'build-bundle.js'), 'werkbank-probe', '--zone', 'Europe/Berlin'],
     { cwd: w, encoding: 'utf8', env, timeout: 600000 });
   assert.strictEqual(r.status, 0, 'Bau online: ' + r.stdout + '\n' + r.stderr + (r.error ? '\n' + r.error.message : ''));
-  assert.match(r.stdout, /✓ werkbank-probe v1\.0\.0 → v1\.0\.1, 1 Tools/, r.stdout);
+  // Erster Bau aus der Vorlage: 1.0.0 (C8)
+  assert.match(r.stdout, /✓ werkbank-probe v1\.0\.0 \(erster Bau\), 1 Tools/, r.stdout);
   const datei = path.join(konn, 'Deliverables', 'werkbank-probe.mcpb');
   assert.strictEqual(fs.readFileSync(datei).subarray(0, 2).toString(), 'PK', 'Deliverable ist kein ZIP');
-  assert.strictEqual(JSON.parse(lies(path.join(k, 'manifest.json'))).version, '1.0.1');
-  assert.strictEqual(JSON.parse(lies(path.join(k, 'package.json'))).version, '1.0.1');
-  assert.match(lies(path.join(k, 'auslieferungen.log')), /^\d{4}-\d\d-\d\d \d\d:\d\d v1\.0\.1\n$/);
+  assert.strictEqual(JSON.parse(lies(path.join(k, 'manifest.json'))).version, '1.0.0');
+  assert.strictEqual(JSON.parse(lies(path.join(k, 'package.json'))).version, '1.0.0');
+  assert.match(lies(path.join(k, 'auslieferungen.log')), /^\d{4}-\d\d-\d\d \d\d:\d\d v1\.0\.0\n$/);
   assert.ok(!fs.existsSync(path.join(k, 'node_modules')) && !fs.existsSync(path.join(k, 'dist')), 'node_modules/dist im Konnektor-Ordner (E13)');
   assert.deepStrictEqual(reste(), [], 'Temp-Verzeichnis nicht aufgeräumt');
-  assert.match(zeilenVon(reg, 'werkbank-probe')[0] || '', /^\| werkbank-probe \| [^|]+ \| 1\.0\.1 \| echo \| [^|]+ \| ✓ \|$/, lies(reg));
+  assert.match(zeilenVon(reg, 'werkbank-probe')[0] || '', /^\| werkbank-probe \| [^|]+ \| 1\.0\.0 \| echo \| [^|]+ \| ✓ \|$/, lies(reg));
   // --register mit echtem `mcpb unpack`
   const n = spawnSync(process.execPath, [path.join(konn, 'bin', 'build-bundle.js'), '--register', '--zone', 'Europe/Berlin'],
     { cwd: w, encoding: 'utf8', env, timeout: 600000 });
   assert.strictEqual(n.status, 0, '--register online: ' + n.stdout + '\n' + n.stderr);
   assert.match(n.stdout, /✓ Register: 1 Konnektor\(en\), 0 mit ⚠/, n.stdout);
-  assert.match(zeilenVon(reg, 'werkbank-probe')[0] || '', /\| 1\.0\.1 \| echo \| [^|]+ \| ✓ \|$/, lies(reg));
+  assert.match(zeilenVon(reg, 'werkbank-probe')[0] || '', /\| 1\.0\.0 \| echo \| [^|]+ \| ✓ \|$/, lies(reg));
   assert.deepStrictEqual(reste(), [], '--register online: Temp-Verzeichnis nicht aufgeräumt');
   console.log('bauen: online ok (' + process.platform + ')');
 }

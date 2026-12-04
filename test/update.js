@@ -73,14 +73,20 @@ for (const name of fs.readdirSync(REF).sort()) {
   assert.ok(!fs.existsSync(path.join(tmp, 'Werkbank/Aufgaben/wochenbericht.md')), t('Aufgaben nicht umgezogen'));
 
   // Nutzerbestand inhaltlich erhalten (Pfade dürfen umgeschrieben sein)
-  const mitNeuenPfaden = (x) => x.replace(/Werkbank\/Aufgaben\//g, sprache === 'en' ? 'Workbench/Workflows/' : 'Werkbank/Workflows/');
+  // Baum in der Verzeichnisstruktur (eingerückter Codeblock): `Aufgaben/` → `Workflows/`, Spalte bleibt (C11)
+  const mitNeuenPfaden = (x) => x.replace(/Werkbank\/Aufgaben\//g, sprache === 'en' ? 'Workbench/Workflows/' : 'Werkbank/Workflows/')
+    .replace(/^( {4,})Aufgaben\/( +)/gm, (m, a, b) => a + 'Workflows/' + ' '.repeat(Math.max(1, b.length - 1)));
   for (const [alt, neu] of [['Werkbank/Regeln/kundentexte.md', s.regel], ['Workbench/Rules/customer-texts.md', s.regel]]) {
     if (vorher[alt]) assert.strictEqual(fs.readFileSync(path.join(tmp, neu), 'utf8'), vorher[alt], t('Regel verändert'));
   }
   // KONTEXT: Paket fasst den Inhalt nicht an — nur Pfade
   const kNeu = fs.readFileSync(path.join(tmp, s.k), 'utf8');
-  if (name === 'en-v3.0') assert.match(kNeu, /Workbench\/Rules\//);
-  else assert.strictEqual(kNeu, mitNeuenPfaden(vorher[kontextAlt]), t('KONTEXT verändert'));
+  if (name === 'en-v3.0') {
+    assert.match(kNeu, /Workbench\/Rules\//);
+    // C11: Baum in der Verzeichnisstruktur (eingerückter Codeblock) mit umgeschrieben, Spalte bleibt
+    assert.match(kNeu, /\n {6}Rules\/ {15}Guardrails/, t('Baum: Rules/'));
+    assert.doesNotMatch(kNeu, /^ +(Regeln|Rollen)\//m, t('Baum: alte Ordnernamen'));
+  } else assert.strictEqual(kNeu, mitNeuenPfaden(vorher[kontextAlt]), t('KONTEXT verändert'));
 
   // Lauf-Ordner: Sicherung, Anleitung ohne offene Platzhalter
   const laeufe = fs.readdirSync(path.join(tmp, s.prot)).filter((x) => x.startsWith(s.upd));
@@ -96,6 +102,8 @@ for (const name of fs.readdirSync(REF).sort()) {
   assert.match(anleitung, /^17\. /m, t('Punkt 17 fehlt'));
   if (!fs.existsSync(path.join(REF, name, 'Werkbank/Rollen/Brueckenbauer'))) assert.match(anleitung, /Keine Zusatzrolle aktualisiert|No additional role updated/, t('Punkt 17'));
   assert.ok(fs.existsSync(path.join(lauf, sprache === 'en' ? 'context-template.md' : 'kontext-vorlage.md')));
+  // C11: Die Werkbank-Regel zählt nach dem Umzug — EN v3.0 ist nicht gewachsen.
+  if (name === 'en-v3.0') assert.match(anleitung, /MODE: ALIGN/, t('Modus nach Umzug'));
   if (version === 'gewachsen') {
     assert.match(anleitung, /MODUS: ERGÄNZEN/, t('Modus'));
     assert.match(anleitung, /Keine Zeile für werkbank\.md/, t('eigenes Regelsystem'));
@@ -220,9 +228,9 @@ for (const name of fs.readdirSync(REF).sort()) {
   }
 }
 
-// Vorabfassungen 5.1.0-rc.1 bis -rc.3 (npm `next`): frisch eingerichtet + Brückenbauer, dann auf den aktuellen
-// Stand. paket-5.1.0-rc.3 enthält die Dateien, in denen sich rc.3 vom aktuellen Stand unterscheidet,
-// paket-5.1.0-rc.2 und -rc.1 nur, was sich bei rc.2 bzw. rc.1 zusätzlich unterscheidet (rc.1: build-bundle.js).
+// Vorabfassungen 5.1.0-rc.1 bis -rc.4 (npm `next`): frisch eingerichtet + Brückenbauer, dann auf den aktuellen
+// Stand. paket-5.1.0-rc.4 enthält die Dateien, in denen sich rc.4 vom aktuellen Stand unterscheidet,
+// paket-5.1.0-rc.3, -rc.2 und -rc.1 nur, was sich bei rc.3, rc.2 bzw. rc.1 zusätzlich unterscheidet (rc.1: build-bundle.js).
 // Einrichten und Rolle anlegen sind seit rc.2 unverändert; Werkbank = aktuelle Einrichtung + rc-Dateien + Vermerk.
 // Erwartet: Version v5.1, keine eigenen Änderungen/Fassungen, keine eigenen Zeilen, danach aktueller Stand.
 {
@@ -231,8 +239,9 @@ for (const name of fs.readdirSync(REF).sort()) {
     de: { args: [], k: 'KONTEXT.md', rolle: ['rolle', 'brueckenbauer'], v: 'Werkbank/version.txt', prot: 'Werkbank/protokolle' },
     en: { args: ['--en'], k: 'CONTEXT.md', rolle: ['role', 'bridge-builder'], v: 'Workbench/version.txt', prot: 'Workbench/logs' },
   };
-  for (const [rc, pakete] of [['5.1.0-rc.3', ['paket-5.1.0-rc.3']], ['5.1.0-rc.2', ['paket-5.1.0-rc.3', 'paket-5.1.0-rc.2']],
-    ['5.1.0-rc.1', ['paket-5.1.0-rc.3', 'paket-5.1.0-rc.2', 'paket-5.1.0-rc.1']]]) {
+  const kette = ['paket-5.1.0-rc.4', 'paket-5.1.0-rc.3', 'paket-5.1.0-rc.2', 'paket-5.1.0-rc.1'];
+  for (const [rc, pakete] of [['5.1.0-rc.4', kette.slice(0, 1)], ['5.1.0-rc.3', kette.slice(0, 2)], ['5.1.0-rc.2', kette.slice(0, 3)],
+    ['5.1.0-rc.1', kette]]) {
     for (const [sprache, s] of Object.entries(SP)) {
       const t = (m) => rc + ' ' + sprache + ': ' + m;
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-update-' + rc + '-' + sprache + '-'));
@@ -541,8 +550,18 @@ function v1Installieren(ziel, quelle, konn) {
       assert.match(u.stdout, /Brückenbauer, eigene Fassungen, bleiben: .*SYSTEM\.md \(Vermerk\)/, tt(u.stdout));
       assert.ok(fs.existsSync(path.join(laufVon(tmp), 'neu', ROLLE, 'SYSTEM.md')), tt('neue Fassung zur Ansicht fehlt'));
       assert.match(lies(path.join(laufVon(tmp), 'UPDATE.md')), /EIGENE FASSUNGEN/, tt('Anleitung'));
-      // Neue Dateien der Rolle (umgebungen.md, schluessel.md) kommen trotzdem
-      assert.ok(fs.existsSync(path.join(tmp, ROLLE, 'umgebungen.md')), tt('umgebungen.md fehlt'));
+      // Eigene Rolle: keine neuen Begleitdateien daneben (die eigene SYSTEM.md lädt sie nicht), nur zur Ansicht unter neu/ (C5)
+      for (const f of ['umgebungen.md', 'schluessel.md']) {
+        assert.ok(!fs.existsSync(path.join(tmp, ROLLE, f)), tt(f + ' neben der eigenen Rolle angelegt'));
+        assert.ok(fs.existsSync(path.join(laufVon(tmp), 'neu', ROLLE, f)), tt(f + ' fehlt unter neu/'));
+      }
+      assert.match(u.stdout, /Brückenbauer: v\d+\.\d+, eigene Fassung bleibt, nichts geändert/, tt(u.stdout));
+      assert.doesNotMatch(u.stdout, /Brückenbauer: v\d+\.\d+ → v/, tt('Versionssprung trotz eigener Fassung: ' + u.stdout));
+      const anl = lies(path.join(laufVon(tmp), 'UPDATE.md'));
+      assert.doesNotMatch(anl, /alle Werkzeug-Dateien waren Originale/, tt('Schritt A widerspricht der Liste eigener Fassungen'));
+      assert.match(anl, /Sonst keine eigenen Änderungen\. Weiter mit Schritt B\./, tt('Schritt A'));
+      const zweit = run(['update'], tmp);
+      assert.match(zweit.stdout, /Auf dem aktuellen Stand/, tt('zweiter Lauf: ' + zweit.stdout));
     }
     assert.strictEqual(run(['pruefen'], tmp).status, 0, tt('pruefen'));
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -587,6 +606,21 @@ function v1Installieren(ziel, quelle, konn) {
   assert.ok(fs.existsSync(path.join(tmp, 'Workbench/Konnektoren/werkbank-x/node_modules/p29/index.js')), 'node_modules: beim Umzug verloren');
   assert.ok(fs.existsSync(path.join(tmp, '.git/HEAD')), '.git verloren');
   assert.doesNotMatch(run(['pruefen'], tmp).stdout, /node_modules/, 'node_modules: im Budget');
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+// C11: EN v3.0 mit großer KONTEXT.md (Modus ADD) — die Werkbank-Regel liegt nach dem Umzug unter
+// Workbench/Rules/workbench.md, also kein Satz „own rule … No row for workbench.md".
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'werkbank-umzug-add-'));
+  kopie(path.join(REF, 'en-v3.0'), tmp);
+  fs.appendFileSync(path.join(tmp, 'KONTEXT.md'), '\n## Notes\n\n' + 'Own note line for this workbench.\n'.repeat(400));
+  const u = run(['update'], tmp);
+  assert.strictEqual(u.status, 0, u.stderr);
+  const anl = lies(path.join(laufVon(tmp, 'Workbench/logs'), 'UPDATE.md'));
+  assert.match(anl, /MODE: ADD/, 'C11: Modus');
+  assert.ok(fs.existsSync(path.join(tmp, 'Workbench/Rules/workbench.md')), 'C11: Regel umgezogen');
+  assert.doesNotMatch(anl, /No row for workbench\.md/, 'C11: regelFehlt vor dem Umzug berechnet');
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
